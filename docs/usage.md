@@ -121,3 +121,29 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.qat_eval --dataset
 ```
 
 Fashion/MNIST datasets download into `.data/` with checksums verified. The optional ARM instructions are in the [benchmark report](../benchmarks/v12_report.md). A rerun overwrites the corresponding local CSV; use `--out new_filename.csv` to preserve the published data. Native timing depends on host CPU, compiler and load. On a constrained board, measure flash, stack/SRAM, real latency and energy separately; functional emulation is not a board measurement.
+
+## Exact paired-tile scheduler (INT8)
+
+The `pair` scheduler is a generalized implementation of the fast paired route idea from the ESP32-S3 benchmark. It requires a two-term affine INT8 hidden layer and a dense INT8 output layer. The exported C returns exact INT32 logits; explicit route storage is included in `model_data_bytes`.
+
+```bash
+seednet --model affine --hidden 64 --pools 256,dense --terms 2 \
+  --block 32 --bits 8 --schedule pair --epochs 20 --out build/pair
+cc -std=c99 -O2 build/pair/smoke.c -o build/pair/smoke
+./build/pair/smoke
+```
+
+By default the export uses portable C99. To opt in to the ESP32-S3 SIMD dot primitive, compile with `SEEDNET_ESP32S3_SIMD` on a supported Xtensa S3 target and link the official ESP-NN v1.6.0 aligned dot implementation. The generated kernel checks address alignment and length at runtime and falls back to scalar C if the SIMD path is not valid. The general exporter has native parity checks across multiple tasks and shapes; physical performance for arbitrary user models remains to be measured. See [the compact hardware benchmark](../examples/espnn_compact/README.md).
+
+From Python:
+
+```python
+from seednet import AffineNetwork, IntegerModel, export_pair, pair_memory_report
+# x_train and y_train are your finite features and integer class IDs.
+model = AffineNetwork([x_train.shape[1], 64, num_classes],
+                      [256, None], terms=2, seed=11, block=32)
+model.train(x_train, y_train, epochs=20)
+integer_model = IntegerModel(model, x_train[:2048], weight_bits=8)
+export_pair(integer_model, "brain.h", esp32s3=True)
+print(pair_memory_report(integer_model))
+```

@@ -1,0 +1,23 @@
+name: Benchmark reproduction
+description: Share a device benchmark or independent comparison
+title: "[Benchmark]: "
+body:
+  - type: input
+    id: hardware
+    attributes:
+      label: Device, CPU frequency, compiler, and source commit
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Model, training seed, dataset split, I/O precision and timing protocol
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Raw CSV, metadata and outcome
+      description: Remove MAC addresses, serial numbers and other personal identifiers.
+    validations:
+      required: true

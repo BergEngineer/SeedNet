@@ -1,0 +1,37 @@
+# Reproduce the research
+
+All scripts run from the repository root in an environment installed with `pip install -e .`. Keep CPU thread counts fixed where possible:
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m unittest discover -v
+python -m benchmarks.fuzz_export --cases 100 --samples 128 --sanitize
+```
+
+## Full UCI HAR holdout and independent seeds
+
+```bash
+python tools/prepare_espnn_compact.py
+python -m benchmarks.espnn_full_holdout --sketch build/espnn_compact/espnn_benchmark --sanitize
+python -m benchmarks.validation_multiseed
+python -m benchmarks.validation_multiseed --datasets fashion --seeds 11 22 33 --fashion-train 6000 --out benchmarks/validation_fashion.csv
+python -m benchmarks.validation_tuned --dataset digits
+python -m benchmarks.validation_tuned --dataset fashion
+```
+
+The dataset downloads are pinned by checksum (see each script) and cached locally. No training on test windows. The validation-tuned scripts select using a partition of the training set and assess the independent test split only afterward. If the sanitizer environment cannot run LeakSanitizer, use `ASAN_OPTIONS=detect_leaks=0`; AddressSanitizer and UndefinedBehaviorSanitizer remain active.
+
+## Physical measurements
+
+Follow [portable HAR ESP32](../examples/esp32_benchmark/README.md), [vendor-optimized ESP-NN](../examples/espnn_benchmark/README.md), and [compact Pair32 and app footprint](../examples/espnn_compact/README.md). These are separate from host or emulator computations. Always capture raw measurements, chip/frequency, toolchain, input/output format, model configuration and source commit; do not share unique board identifiers.
+
+## Reading the numbers
+
+- Model data = learned dictionary/head/bias/scales plus explicitly stored route indices where used, as defined in the benchmark.
+- Complete app binary = actual single-model linked sketch with common SDK, harness and test data, not the theoretical model bytes.
+- Working buffers and task stack measurements are not total peak SRAM. Energy requires an external measurement.
+- Native parity checks exact integer logits; it does not demonstrate time on a microcontroller.
+- ARM emulator instructions are not wall time.
+- Report accuracy on the full holdout and the fixed subset separately.
+
+[Validation report](../benchmarks/validation_report.md) · [Physical results](../benchmarks/espnn_compact_report.md)

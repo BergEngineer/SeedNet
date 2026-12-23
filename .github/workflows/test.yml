@@ -3,15 +3,45 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.12', '3.13']
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt
+          python-version: ${{ matrix.python }}
+      - run: pip install -e .
       - run: python -m unittest discover -v
       - run: cc -std=c99 -O3 examples/integer_demo.c -o /tmp/seednet-demo && /tmp/seednet-demo
       - run: cc -std=c99 -O3 examples/tile_demo.c -o /tmp/seednet-tile-demo && /tmp/seednet-tile-demo
       - run: cc -std=c99 -O3 -Wall -Wextra -Werror examples/affine_demo.c -o /tmp/seednet-affine-demo && /tmp/seednet-affine-demo
       - run: cc -std=c99 -O3 -Wall -Wextra -Werror examples/har_demo.c -o /tmp/seednet-har-demo && /tmp/seednet-har-demo
       - run: cd examples/esp32_benchmark && g++ -std=c++11 -O3 -Wall -Wextra -Werror *.cpp host_test/check.cpp -o /tmp/seednet-board-host && /tmp/seednet-board-host
+  sanitize:
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - run: python -m benchmarks.fuzz_export --cases 20 --samples 32 --sanitize --out /tmp/seednet-fuzz.json
+      - run: python tools/prepare_espnn_compact.py
+      - name: Pinned ESP-NN host parity
+        run: |
+          B="$PWD/build/espnn_compact"
+          S="$B/espnn_benchmark"
+          L="$S/src/espnn"
+          cc -O3 -ffunction-sections -fdata-sections -I"$L" -c "$L/fully_connected/esp_nn_fully_connected_ansi.c" -o "$B/ansi.o"
+          g++ -std=c++11 -O3 -ffunction-sections -fdata-sections -Wl,--gc-sections -I"$L" -I"$S" "$S"/*.cpp examples/espnn_benchmark/host_test.cpp "$B/ansi.o" -o "$B/check"
+          "$B/check"
+          g++ -std=c++11 -O3 -ffunction-sections -fdata-sections -Wl,--gc-sections -I"$L" -I"$S" "$S"/*.cpp examples/espnn_compact/host_test.cpp "$B/ansi.o" -o "$B/check-compact"
+          "$B/check-compact"

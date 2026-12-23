@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible correctness, installation, or export issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include exact command, code, and observed error
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and source commit
+      placeholder: OS, Python/NumPy, compiler, Git hash
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
