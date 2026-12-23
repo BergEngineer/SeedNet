@@ -31,9 +31,15 @@ We now compare the actual Arm CMSIS-NN 8.0.0 optimized fully-connected routines 
 
 **Tiny: 81.76% less model data and 2.26× faster on actual hardware** than our portable dense32 INT8 baseline. All 1,344 sample-level reference comparisons matched exactly. Balanced achieves comparable full-holdout accuracy (83.75% vs 83.64% for dense32); tiny trades 1.46 percentage points on the full host holdout for reduced storage and latency. Single board, seed and run; not a comparison against ESP-NN. [Physical benchmark report and raw data](benchmarks/esp32s3_report.md).
 
-### ESP-NN optimized S3 comparison (new)
+### Physical comparison against official ESP-NN 1.6.0 (ESP32-S3, 240 MHz)
 
-We have prepared a dedicated ten-profile [ESP-NN comparison](examples/espnn_benchmark/README.md) using the official ESP-NN 1.6.0 optimized fully-connected kernel and two exact SIMD-specialized SeedNet variants. All profiles use the same INT8 output boundary and fixed test inputs; 1,920/1,920 host comparisons passed. The S3 firmware is compiled, vendor SIMD symbols verified, and physical measurements are pending.
+| Profile | Model data | Board accuracy | Median latency |
+|---|---:|---:|---:|
+| ESP-NN optimized dense32 INT8 | 6,496 B | 82.81% | 23.497 µs |
+| **SeedNet fast SIMD** | **1,828 B** | **82.81%** | **22.029 µs** |
+| SeedNet fast SIMD LUT | 2,084 B | 82.81% | 28.188 µs |
+
+**71.86% less stored model data and 6.25% less latency** (1.067× speedup) against the official optimized kernel, on this single-board single-seed 192-window benchmark. All 1,920 reference comparisons matched exactly on the board. The winning variant reuses ESP-NN's SIMD dot primitive and specializes routes into executable code: model-data bytes are not total footprint, and full-holdout INT8 accuracy for this new output scale is pending. [Physical report, raw CSV and limitations](benchmarks/espnn_esp32s3_report.md) · [Step-by-step reproduction](examples/espnn_benchmark/README.md).
 
 ### Run the physical ESP32 benchmark
 

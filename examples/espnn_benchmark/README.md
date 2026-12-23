@@ -8,7 +8,7 @@ This adds Espressif's official, unmodified `esp_nn_fully_connected_s8_esp32s3` o
 - `fast_simd_lut`: same computation, storing the 128 packed 16-bit route entries (256 extra model data bytes) and signed tile lookup table instead of unrolled routing code.
 - `espnn_dense32`: actual ESP-NN vectorized FC, on the dense32 INT8 control (not the older portable C kernel). S3 has its own SIMD instructions; this code must not be flashed onto other chips.
 
-All ten variants passed 192/192 host comparisons, including the official ANSI FC for the optimized vendor baseline. The firmware compiled with Arduino core 3.3.5 and all required vendor SIMD symbols were confirmed in the linked ELF. This is not a physical speed claim; actual hardware timings are pending.
+All ten variants passed 192/192 host comparisons, including the official ANSI FC for the optimized vendor baseline. The firmware compiled with Arduino core 3.3.5 and all required vendor SIMD symbols were confirmed in the linked ELF. The physical run now passed 1,920/1,920 comparisons. SeedNet fast SIMD measured 22.029 µs versus the official ESP-NN dense32 at 23.497 µs, both 159/192 correct. See the [physical report, CSV and accounting caveats](../../benchmarks/espnn_esp32s3_report.md).
 
 ## Build and run
 
@@ -48,4 +48,4 @@ g++ -std=c++11 -O3 -ffunction-sections -fdata-sections -Wl,--gc-sections \
 "$B/check"
 ```
 
-Measurements are seven normalized 24×192-input batches, with normal scheduler/flash effects, no serial output during timed batches. Compare stored model data, latency, accuracy and the cost of executable route specialization separately. No power or standalone firmware footprint is inferred. A board run is required for actual SIMD parity and latency. This comparison targets one 192-feature, six-class classification task; it is not an exhaustive library or energy comparison.
+Measurements are seven normalized 24×192-input batches, with normal scheduler/flash effects, no serial output during timed batches. Compare stored model data, latency, accuracy and the cost of executable route specialization separately. No power or standalone firmware footprint is inferred. Actual SIMD parity and latency have now been recorded; further independent runs are required to establish robustness. This comparison targets one 192-feature, six-class classification task; it is not an exhaustive library or energy comparison.

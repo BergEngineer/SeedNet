@@ -1,0 +1,2 @@
+META,chip,ESP32-S3,cpu_mhz,240,cores,2,flash_bytes,16777216,combined_sketch_bytes,393920,sdk,v5.5.1-931-g9bb7aa84fe
+SEEDNET_END,4281781116
