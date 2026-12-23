@@ -2,8 +2,9 @@
 import argparse,json
 from pathlib import Path
 import numpy as np
-from . import Network,AffineNetwork,IntegerModel,export_integer,export_affine
+from . import Network,AffineNetwork,IntegerModel,export_integer,export_affine,export_stationary
 from .affine import scratch_bytes
+from .stationary import memory_report
 
 def load(a):
     if a.npz:
@@ -29,27 +30,32 @@ def load(a):
     return x,xt,y.astype(int),yt.astype(int),classes
 
 def main(argv=None):
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--npz',help='optional x_train/y_train/x_test/y_test .npz; default scikit-learn digits');p.add_argument('--divisor',type=float,default=1,help='divide custom inputs by this positive value, e.g. 255');p.add_argument('--model',choices=['affine','tile','dense'],default='affine');p.add_argument('--hidden',type=int,default=128);p.add_argument('--pools',default='1024,256',help='two counts, or dense for a dense layer');p.add_argument('--block',type=int,default=16);p.add_argument('--terms',type=int,choices=[1,2],default=1,help='number of procedural tile draws from same pool');p.add_argument('--bits',default='8',help='8, 4, or two comma-separated layer precisions');p.add_argument('--cache-rows',type=int,default=0,help='affine: 0 or multiple of 32; tile: 0 or hidden width');p.add_argument('--arm-dsp',action='store_true');p.add_argument('--epochs',type=int,default=80);p.add_argument('--qat-epochs',type=int,default=0);p.add_argument('--seed',type=int,default=11);p.add_argument('--out',default='build/seednet');a=p.parse_args(argv)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--npz',help='optional x_train/y_train/x_test/y_test .npz; default scikit-learn digits');p.add_argument('--divisor',type=float,default=1,help='divide custom inputs by this positive value, e.g. 255');p.add_argument('--model',choices=['affine','tile','dense'],default='affine');p.add_argument('--hidden',type=int,default=128);p.add_argument('--pools',default='1024,256',help='two counts, or dense for a dense layer');p.add_argument('--block',type=int,default=16);p.add_argument('--terms',type=int,choices=[1,2],default=1,help='number of procedural tile draws from same pool');p.add_argument('--bits',default='8',help='8, 4, or two comma-separated layer precisions');p.add_argument('--activation-bits',type=int,choices=[6,7,8],default=8);p.add_argument('--schedule',choices=['default','stationary'],default='default');p.add_argument('--fuse-width',type=int,choices=[0,1,4,8,16,32],default=0);p.add_argument('--indexed',action='store_true');p.add_argument('--cache-rows',type=int,default=0,help='affine: 0 or multiple of 32; tile: 0 or hidden width');p.add_argument('--arm-dsp',action='store_true');p.add_argument('--epochs',type=int,default=80);p.add_argument('--qat-epochs',type=int,default=0);p.add_argument('--seed',type=int,default=11);p.add_argument('--out',default='build/seednet');a=p.parse_args(argv)
     if a.hidden<1 or a.epochs<1 or a.qat_epochs<0 or a.seed<0: p.error('invalid training parameters')
     try:
         x,xt,y,yt,classes=load(a)
         bits=[int(s) for s in a.bits.split(',')];bits=bits*2 if len(bits)==1 else bits
         if len(bits)!=2 or any(b not in (4,8) for b in bits):raise ValueError('bits must specify 4 or 8 per layer')
         pools=None if a.model=='dense' else [None if s.strip().lower()=='dense' else int(s) for s in a.pools.split(',')]
+        if a.schedule=='stationary' and (a.model!='affine' or a.cache_rows):raise ValueError('stationary schedule requires affine model and cache_rows=0')
+        if a.schedule!='stationary' and (a.fuse_width or a.indexed):raise ValueError('fuse-width/indexed require stationary schedule')
+        if a.model=='tile' and a.activation_bits!=8:raise ValueError('legacy tile requires 8-bit activations')
         if a.model=='tile' and bits!=[8,8]:raise ValueError('legacy tile exporter supports only INT8; choose affine for INT4')
         if a.model=='tile' and a.cache_rows not in (0,a.hidden):raise ValueError('legacy tile cache uses entire hidden width; choose cache 0 or hidden width')
         if a.model=='dense' and a.cache_rows:raise ValueError('dense models have no tile cache')
         net=(AffineNetwork([x.shape[1],a.hidden,classes],pools,a.terms,a.seed,a.block) if a.model=='affine' else Network([x.shape[1],a.hidden,classes],pools,a.terms,a.seed,a.block,tile=a.model=='tile'))
         net.train(x,y,epochs=a.epochs,batch=128,seed=a.seed)
         if a.qat_epochs:net.train(x,y,epochs=a.qat_epochs,batch=128,lr=.001,seed=a.seed,qat_bits=bits)
-        model=IntegerModel(net,x[:2048],bits);qx=model.quantize_input(xt);pred=model.predict_int(qx).argmax(1)
+        model=IntegerModel(net,x[:2048],bits,activation_bits=a.activation_bits);qx=model.quantize_input(xt);pred=model.predict_int(qx).argmax(1)
         folder=Path(a.out);folder.mkdir(parents=True,exist_ok=True)
-        if a.model=='tile':
+        if a.schedule=='stationary':
+            export_stationary(model,folder/'brain.h',arm_dsp=a.arm_dsp,fuse_width=a.fuse_width,indexed=a.indexed);info=memory_report(model,a.fuse_width,a.indexed);scratch=info['lut_bytes'];activation=info['activation_bytes'];route_bytes=info['route_scalar_bytes']
+        elif a.model=='tile':
             export_integer(model,folder/'brain.h',tile_cache=bool(a.cache_rows),arm_dsp=a.arm_dsp)
-            scratch=max((4*(q.source.no+q.source.buckets//q.source.block) for q in model.layers if a.cache_rows and q.source.tile),default=0)
+            scratch=max((4*(q.source.no+q.source.buckets//q.source.block) for q in model.layers if a.cache_rows and q.source.tile),default=0);activation=model.activation_bytes;route_bytes=0
         else:
-            export_affine(model,folder/'brain.h',cache_rows=a.cache_rows,arm_dsp=a.arm_dsp);scratch=scratch_bytes(model,a.cache_rows)
-        report=dict(model=a.model,dimensions=[int(x.shape[1]),a.hidden,classes],bits=bits,pools=pools,terms=a.terms,block=a.block,seed=a.seed,epochs=a.epochs,qat_epochs=a.qat_epochs,train_count=len(x),test_count=len(xt),input_divisor=a.divisor,input_scale=model.input_scale,output_scale=model.output_scale,heldout_accuracy_pct=float(np.mean(pred==yt)*100),model_data_bytes=model.data_bytes,activation_bytes=model.activation_bytes,cache_array_bytes=scratch)
+            export_affine(model,folder/'brain.h',cache_rows=a.cache_rows,arm_dsp=a.arm_dsp);scratch=scratch_bytes(model,a.cache_rows);activation=model.activation_bytes;route_bytes=0
+        report=dict(model=a.model,dimensions=[int(x.shape[1]),a.hidden,classes],bits=bits,activation_bits=a.activation_bits,input_qmax=model.activation_max,schedule=a.schedule,fuse_width=a.fuse_width,indexed=a.indexed,pools=pools,terms=a.terms,block=a.block,seed=a.seed,epochs=a.epochs,qat_epochs=a.qat_epochs,train_count=len(x),test_count=len(xt),input_divisor=a.divisor,input_scale=model.input_scale,output_scale=model.output_scale,heldout_accuracy_pct=float(np.mean(pred==yt)*100),model_data_bytes=model.data_bytes,activation_bytes=activation,cache_array_bytes=scratch,route_scalar_bytes=route_bytes)
         (folder/'model_info.json').write_text(json.dumps(report,indent=2)+'\n')
         # A small exact-reference smoke test for the first 10 held-out items.
         n=min(len(qx),10);ref=model.predict_int(qx[:n]);ninputs=x.shape[1]

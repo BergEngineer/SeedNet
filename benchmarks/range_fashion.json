@@ -1,0 +1,13 @@
+{
+  "dataset": "fashion",
+  "base_epochs": 20,
+  "qat_epochs": 8,
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "meaning": "same weight-STE trained model, activation range calibrated on training data only; all native logits exact; ARM optional first 256 fixed test cases exact"
+}

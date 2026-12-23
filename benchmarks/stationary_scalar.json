@@ -1,0 +1,6 @@
+{
+  "seed": 11,
+  "zig": "0.17.1",
+  "cpu": "cortex_m4",
+  "meaning": "Exact C parity across entire held-out sets, exact ARM parity first 256 fixed test windows/images, first-input instructions/stack. Indexed mode recomputes code from two state words per route."
+}

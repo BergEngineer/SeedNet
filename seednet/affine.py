@@ -54,18 +54,12 @@ def scratch_bytes(model,cache_rows):
     return max((4*(min(q.source.no,cache_rows)+q.source.buckets//q.source.block) for q in model.layers if cache_rows and getattr(q.source,'affine',False)),default=0)
 
 
-def export_affine(model,path,*,cache_rows=0,arm_dsp=False):
-    """Export C99 for affine tiles or dense controls, packed INT4 or INT8 weights.
-
-    cache_rows=0 is direct (low stack); otherwise choose 32/64/... outputs per
-    accumulator group. Partial final groups and partial input tiles are valid.
-    """
-    if not isinstance(cache_rows,int) or cache_rows<0 or (cache_rows and cache_rows%GROUP):raise ValueError('cache_rows must be zero or a multiple of 32')
-    if any(q.source.buckets and not getattr(q.source,'affine',False) for q in model.layers):raise ValueError('use legacy exporter for non-affine procedural models')
+def _header(model,cache_rows,arm_dsp):
     lines=['/* SeedNet group-permutation integer inference; input/output must not alias. */','#ifndef SEEDNET_AFFINE_H','#define SEEDNET_AFFINE_H','#include <stdint.h>',
            'static inline uint32_t sna_hash(uint32_t seed,uint32_t index) { uint32_t r=seed ^ ((index+1u)*UINT32_C(0x9e3779b9)); r^=r>>16; r*=UINT32_C(0x7feb352d); return r^(r>>15); }',
            'static inline int32_t sna_get4(const uint8_t*p,unsigned i) { uint32_t v=(p[i>>1]>>(4*(i&1)))&15u; return (int32_t)(v^8u)-8; }',
-           'static inline int8_t sna_relu(int32_t x,int32_t m){ if(x<=0)return 0; int64_t q=((int64_t)x*m+INT64_C(8388608))>>24; return q>127?127:(int8_t)q; }',
+           f'#define SEEDNET_INPUT_QMAX {model.activation_max}',
+           'static inline int8_t sna_relu(int32_t x,int32_t m){ if(x<=0)return 0; int64_t q=((int64_t)x*m+INT64_C(8388608))>>24; return q>SEEDNET_INPUT_QMAX?SEEDNET_INPUT_QMAX:(int8_t)q; }',
            f'#define SEEDNET_INPUTS {model.layers[0].source.ni}',f'#define SEEDNET_OUTPUTS {model.layers[-1].source.no}',
            f'#define SEEDNET_MODEL_DATA_BYTES {model.data_bytes}',f'#define SEEDNET_ACTIVATION_BYTES {model.activation_bytes}',
            f'#define SEEDNET_TILE_SCRATCH_BYTES {scratch_bytes(model,cache_rows)}',
@@ -92,6 +86,17 @@ def export_affine(model,path,*,cache_rows=0,arm_dsp=False):
         data=pack4(q.weights) if q.bits==4 else q.weights
         typ='uint8_t' if q.bits==4 else 'int8_t'
         lines += [f'static const {typ} sna_p{i}[] = {{{",".join(map(str,data))}}};',f'static const int32_t sna_b{i}[] = {{{",".join(map(str,q.bias))}}};']
+    return lines
+
+def export_affine(model,path,*,cache_rows=0,arm_dsp=False):
+    """Export C99 for affine tiles or dense controls, packed INT4 or INT8 weights.
+
+    cache_rows=0 is direct (low stack); otherwise choose 32/64/... outputs per
+    accumulator group. Partial final groups and partial input tiles are valid.
+    """
+    if not isinstance(cache_rows,int) or cache_rows<0 or (cache_rows and cache_rows%GROUP):raise ValueError('cache_rows must be zero or a multiple of 32')
+    if any(q.source.buckets and not getattr(q.source,'affine',False) for q in model.layers):raise ValueError('use legacy exporter for non-affine procedural models')
+    lines=_header(model,cache_rows,arm_dsp)
     lines+=['static inline void seednet_predict_int8(const int8_t *input,int32_t *output){']
     for i,q in enumerate(model.layers):
         l=q.source;inp='input' if i==0 else f'h{i-1}';out='output' if q.multiplier is None else f'h{i}'

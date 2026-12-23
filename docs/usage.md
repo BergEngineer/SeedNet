@@ -92,6 +92,10 @@ cc -std=c99 -O3 build/robot/smoke.c -o build/robot/smoke
 | `--pools 1024,256` | Learned pool entries per layer, powers of two; `dense` as a layer value keeps ordinary weights |
 | `--block 16` | Tile width (power of two up to 128, must fit in each pooled layer) |
 | `--terms 2` | Sum two generated tiles from the same pool; default 1 |
+| `--schedule stationary` | Complete compact dot table, rather than output accumulator cache; affine only |
+| `--fuse-width 4` | Fuse an affine hidden layer with a dense output in 1/4/8/16/32-neuron chunks; 0 disables fusion |
+| `--indexed` | Indexed route variant in stationary scheduler |
+| `--activation-bits 6,7,8` | Symmetric activation range (still stored int8), default 8; recalibrate/test accuracy |
 | `--bits 4,8` | First layer INT4, second layer INT8; `4` or `8` applies to both |
 | `--qat-epochs 8` | Weight STE fine-tuning after normal training; recommended for INT4 |
 | `--cache-rows 0` | Direct kernel; no additional cache arrays |
@@ -103,7 +107,7 @@ Run `python -m seednet --help` for the live options. With the legacy tile model,
 
 ## F. Bring it to an embedded target
 
-Follow the [Arduino / ESP32 deployment guide](hardware.md). In a C/C++ program, include `brain.h` and supply `int8_t input[SEEDNET_INPUTS]`, `int32_t logits[SEEDNET_OUTPUTS]`. Convert input with the training preprocessing plus `SEEDNET_INPUT_SCALE`; clip and round to `[-127,127]`. The model returns logits, not softmax probabilities. Use argmax to choose a class. A generated model header should be built into one translation unit to avoid duplicate static constant arrays.
+Follow the [Arduino / ESP32 deployment guide](hardware.md). In a C/C++ program, include `brain.h` and supply `int8_t input[SEEDNET_INPUTS]`, `int32_t logits[SEEDNET_OUTPUTS]`. Convert input with the training preprocessing plus `SEEDNET_INPUT_SCALE`; clip and round to `[-SEEDNET_INPUT_QMAX, SEEDNET_INPUT_QMAX]` (127 for legacy INT8 headers). The model returns logits, not softmax probabilities. Use argmax to choose a class. A generated model header should be built into one translation unit to avoid duplicate static constant arrays.
 
 ## G. Reproduce the research and tests
 

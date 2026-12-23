@@ -1,0 +1,2 @@
+model,seed,kernel,samples_exact,instructions,stack_bytes,text_bytes,rodata_bytes,model_bytes
+dense9,11,dense,256,5146,52,246,1842,1846

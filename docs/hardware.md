@@ -18,6 +18,9 @@ Train using [the CLI](usage.md) and copy only `build/robot/brain.h` next to your
 #include "brain.h"
 #include <math.h>
 #include <stdint.h>
+#ifndef SEEDNET_INPUT_QMAX
+#define SEEDNET_INPUT_QMAX 127
+#endif
 
 int8_t input[SEEDNET_INPUTS];
 int32_t logits[SEEDNET_OUTPUTS];
@@ -25,8 +28,8 @@ int32_t logits[SEEDNET_OUTPUTS];
 // Pass a preprocessed feature value, already divided/normalized as in training.
 int8_t to_q8(float v) {
   float scaled = v / SEEDNET_INPUT_SCALE;
-  if (scaled > 127) return 127;
-  if (scaled < -127) return -127;
+  if (scaled > SEEDNET_INPUT_QMAX) return SEEDNET_INPUT_QMAX;
+  if (scaled < -SEEDNET_INPUT_QMAX) return -SEEDNET_INPUT_QMAX;
   return (int8_t)lrintf(scaled); // nearest integer, default ties-to-even
 }
 
@@ -49,5 +52,7 @@ unsigned predict_class(const float *features) {
 - `SEEDNET_TILE_SCRATCH_BYTES`: additional temporary tile cache arrays, zero in direct mode (not the entire stack).
 - Arduino build summary: flash/RAM figures depend on target and core; stack high-water and dynamic allocations require target-specific measurement.
 - Use `--cache-rows 0` to minimize scratch, then test `32`, `64`, `128` on the same board. Larger cache chunks usually reduce repeated work but may exceed SRAM. Set `--arm-dsp` for little-endian ARM with DSP extensions; unsupported platforms compile scalar fallbacks. ESP32 is not an ARM target, so it uses the portable code, not Cortex-M DSP instructions.
+
+The [HAR sketch](../examples/arduino_har/) offers a second pretrained sensor demo with official subject-disjoint test data. The stationary scheduler uses a complete compact table instead of all output accumulators; `--fuse-width 4` or another chunk can reduce SRAM further. Measure your configuration: not every layer shape makes stationary mode optimal.
 
 The ARM benchmark is a standalone linked kernel executed in a functional emulator, not a complete hardware-specific firmware image. Physical time, energy and board flash/SRAM use remain open. No microcontroller family is claimed to be fully certified.

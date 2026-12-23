@@ -1,10 +1,16 @@
 # SeedNet — guida in italiano
 
-[README inglese](README.md) · [Architettura](docs/architecture.md) · [Report risultati](benchmarks/v12_report.md)
+[README inglese](README.md) · [Architettura](docs/architecture.md) · [Report risultati v1.3](benchmarks/v13_report.md)
 
 SeedNet è un progetto sperimentale open source per modelli neurali di piccole dimensioni. Invece di conservare un peso indipendente per ogni connessione, addestra un piccolo dizionario di blocchi di pesi e genera i collegamenti procedurali con uno seed. I pesi appresi restano necessari: il seed **non** ricostruisce gratuitamente una rete arbitraria. L'obiettivo è ridurre lo spazio dei parametri in cambio di calcolo e, in alcune modalità, SRAM temporanea.
 
 Il modello ibrido 4/8 bit ha ottenuto l'84,03% medio su Fashion-MNIST con 2.352 B di dati del modello, contro 84,07% e 6.764 B della rete densa INT8. Non è universalmente più veloce: i confronti includono reti dense INT4 riaddestrate e kernel ARM DSP. Il profilo veloce affine128 a due termini, dopo lo stesso riaddestramento del controllo denso INT8, usa 2.864 B e 16.971 istruzioni ARM emulate contro 6.764 B e 18.811: 57,7% meno dati, 9,8% meno istruzioni (84,13% contro 84,59% di accuratezza; stack 724 B anziché 68 B). Il report distingue dati del modello, codice compilato, stack, istruzioni emulate e tempo fisico (quest'ultimo non ancora misurato su una scheda).
+
+## Novità v1.3: sensori reali e riduzione della SRAM
+
+Su UCI HAR (attività riconosciute da accelerometro/giroscopio, test su persone separate da quelle di addestramento), il profilo ibrido raggiunge 84,45% medio con 1.568 B di parametri e 15.381 istruzioni ARM emulate. Il denso INT8 ottimizzato raggiunge 84,30%, 6.492 B e 18.039 istruzioni: **75,85% meno parametri e 14,73% meno istruzioni** con SeedNet, ma stack 112 B invece di 68 B. La nuova fusione di livelli evita di materializzare tutta l'attivazione nascosta. Non si può ancora dichiarare superiorità universale o tempo/energia reali senza misure su scheda fisica.
+
+Prova il classificatore inerziale preaddestrato: `cc -std=c99 -O3 examples/har_demo.c -o har-demo && ./har-demo`. Per caricarlo sulla tua scheda apri `examples/arduino_har/arduino_har.ino`; [guida sensori](examples/arduino_har/README.md).
 
 ## 1. Provalo sul computer senza installare librerie AI
 

@@ -19,13 +19,17 @@ class IntegerLayer:
     bias: np.ndarray
     multiplier: int | None
     bits: int = 8
+    activation_max: int = 127
 
 class IntegerModel:
-    def __init__(self, network, calibration, weight_bits=8):
+    def __init__(self, network, calibration, weight_bits=8, activation_bits=8):
         x = np.asarray(calibration, dtype=np.float64)
         if x.ndim != 2 or not len(x) or x.shape[1] != network.layers[0].ni or not np.isfinite(x).all():
             raise ValueError('finite nonempty calibration matrix required')
-        self.input_scale = max(float(np.max(np.abs(x))) / 127, 1e-12)
+        if activation_bits not in (6,7,8):raise ValueError("activation_bits must be 6, 7 or 8")
+        self.activation_bits=activation_bits
+        self.activation_max=(1<<(activation_bits-1))-1
+        self.input_scale = max(float(np.max(np.abs(x))) / self.activation_max, 1e-12)
         qx = self.quantize_input(x)
         self.layers = []
         sx = self.input_scale
@@ -35,7 +39,7 @@ class IntegerModel:
             q, sw = quantize(l.p,bits[i])
             scale = sx * float(sw)
             raw_bias = np.rint(l.b.astype(np.float64) / scale)
-            worst = l.ni * 128 * ((1<<(bits[i]-1))-1) * (l.terms if l.buckets else 1)
+            worst = l.ni * (self.activation_max+1) * ((1<<(bits[i]-1))-1) * (l.terms if l.buckets else 1)
             if not np.isfinite(raw_bias).all() or np.max(np.abs(raw_bias)) + worst > LIMIT:
                 raise OverflowError('INT32 accumulator cannot be bounded safely')
             b = raw_bias.astype(np.int32)
@@ -44,33 +48,33 @@ class IntegerModel:
             multiplier = None
             if i < len(network.layers)-1:
                 maximum = max(int(acc.max()), 0)
-                next_scale = max(maximum * scale / 127, 1e-12)
+                next_scale = max(maximum * scale / self.activation_max, 1e-12)
                 multiplier = int(round(scale / next_scale * (1 << SHIFT)))
                 if not 0 <= multiplier <= LIMIT:
                     raise OverflowError('requantization multiplier outside int32')
                 if multiplier == 0 and maximum > 0:
                     raise OverflowError('requantization multiplier underflow')
-                qx = self._relu(acc, multiplier)
+                qx = self._relu(acc, multiplier,self.activation_max)
                 sx = next_scale
-            self.layers.append(IntegerLayer(l, q, b, multiplier,bits[i]))
+            self.layers.append(IntegerLayer(l, q, b, multiplier,bits[i],self.activation_max))
         self.output_scale = scale
 
     @staticmethod
-    def _relu(x, multiplier):
-        return np.clip((np.maximum(x, 0) * multiplier + (1 << (SHIFT-1))) >> SHIFT, 0, 127).astype(np.int8)
+    def _relu(x, multiplier, maximum=127):
+        return np.clip((np.maximum(x, 0) * multiplier + (1 << (SHIFT-1))) >> SHIFT, 0, maximum).astype(np.int8)
 
     def quantize_input(self, x):
-        return np.clip(np.rint(np.asarray(x, dtype=np.float64)/self.input_scale), -127, 127).astype(np.int8)
+        return np.clip(np.rint(np.asarray(x, dtype=np.float64)/self.input_scale), -self.activation_max, self.activation_max).astype(np.int8)
 
     def predict_int(self, x):
         x = np.asarray(x)
-        if x.dtype != np.int8 or x.ndim != 2 or x.shape[1] != self.layers[0].source.ni or np.any(x == -128):
-            raise ValueError('INT8 input matrix, symmetric [-127,127] required')
+        if x.dtype != np.int8 or x.ndim != 2 or x.shape[1] != self.layers[0].source.ni or np.any(x < -self.activation_max) or np.any(x > self.activation_max):
+            raise ValueError('INT8 input matrix in calibrated symmetric range required')
         for l in self.layers:
             w = l.source.weights(l.weights.astype(np.int32)).astype(np.int32)
             x = x.astype(np.int64) @ w.T.astype(np.int64) + l.bias
             if l.multiplier is not None:
-                x = self._relu(x, l.multiplier)
+                x = self._relu(x, l.multiplier,self.activation_max)
         return x.astype(np.int32)
 
     @property
@@ -84,7 +88,7 @@ class IntegerModel:
 
 def export_integer(model, path, branchless=False, *, tile_cache=False, unroll=False, arm_dsp=False, tile_specialized=False):
     """Export portable C99. Caller must supply quantized [-127,127] input."""
-    if any(getattr(q.source,"affine",False) or q.bits!=8 for q in model.layers):raise ValueError("affine and packed models require export_affine")
+    if any(getattr(q.source,"affine",False) or q.bits!=8 or q.activation_max!=127 for q in model.layers):raise ValueError("affine, packed, or reduced-range models require export_affine")
     lines = ['/* SeedNet integer inference; input/output must not alias. */',
              '#ifndef SEEDNET_INTEGER_H', '#define SEEDNET_INTEGER_H', '#include <stdint.h>',
              'static inline uint32_t sni_next(uint32_t *s) { uint32_t v=*s; v^=v<<13; v^=v>>17; v^=v<<5; return *s=v; }',

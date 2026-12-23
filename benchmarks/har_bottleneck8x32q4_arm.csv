@@ -1,0 +1,2 @@
+model,seed,kernel,samples_exact,instructions,stack_bytes,text_bytes,rodata_bytes,model_bytes
+bottleneck8x32q4,11,dense,256,12573,104,520,1176,1184

@@ -2,11 +2,49 @@
 
 **Train less, reconstruct weights on demand, run integer inference on small devices.**
 
-[Getting started](#quick-start) · [Step-by-step guide](docs/usage.md) · [Architecture](docs/architecture.md) · [Embedded deployment](docs/hardware.md) · [Benchmark report](benchmarks/v12_report.md) · [Guida italiana](README.it.md)
+[Getting started](#quick-start) · [Step-by-step guide](docs/usage.md) · [Architecture](docs/architecture.md) · [Embedded deployment](docs/hardware.md) · [Benchmark report](benchmarks/v13_report.md) · [Guida italiana](README.it.md)
 
 SeedNet is an MIT-licensed research toolkit for compact neural classifiers. Instead of storing an independent parameter for every connection, it trains a dictionary of shared weight tiles and generates their placement and sign from a seed. The C inference engine uses integer arithmetic and reconstructs or reuses tile dot products without allocating an expanded weight matrix. It can trade extra computation or SRAM for much smaller model storage. **The seed does not encode arbitrary trained weights**; the learned dictionary is still required.
 
-## What is new in v1.2?
+## v1.3: an exact SRAM-aware scheduler, and a real sensor task
+
+SeedNet now supports a **stationary tile lookup table** with exact hidden/output layer fusion. It computes a small table of dictionary dot products once, streams hidden neurons in chunks as small as one, and consumes each chunk immediately in the final dense head. The existing per-input cache remains available for different shapes. For suitable models the table safely uses signed INT16 instead of INT32, without approximate arithmetic.
+
+New benchmark: [UCI Human Activity Recognition](https://doi.org/10.24432/C54S4K), official split of 21 training / 9 held-out human subjects (7,352 train and 2,947 test windows), six inertial sensor channels. This moves beyond image toy datasets. Each candidate and dense/packed/deeper control receives the same training budget; numbers are mean accuracy over three seeds, first-input instructions and kernel stack on real Cortex-M4 Thumb code in functional emulation.
+
+| HAR model/profile | Model data | Accuracy | ARM instructions | Stack |
+|---|---:|---:|---:|---:|
+| Dense32 INT8 DSP | 6,492 B | 84.30% | 18,039 | 68 B |
+| Dense17 INT4 DSP | 1,779 B | 81.31% | 19,345 | 80 B |
+| Compact bottleneck8×32 INT4 | 1,184 B | 77.90% | 12,573 | 104 B |
+| **SeedNet balanced 4/8** | **1,568 B** | **84.45%** | **15,381** | 112 B |
+| SeedNet fast INT8 | 1,824 B | 84.59% | 12,075 | 156 B |
+| SeedNet tiny INT4 | 1,184 B | 83.68% | 19,915 | 148 B |
+
+**Balanced profile: 75.85% less stored model data, 14.73% fewer emulated instructions, and +0.15 percentage points mean accuracy versus dense32 INT8.** Against the near-budget dense17 INT4 control it uses 11.86% less stored data, 20.49% fewer instructions and reaches +3.14 points mean accuracy. It still uses more observed stack. For the prior Fashion fast model, exact fusion reduces kernel stack from 724 to 188 B and instruction count from 16,971 to 15,874 with identical logits. These are research results on a defined protocol, not a significance claim, physical board measurement, or global state of the art.
+
+[Full v1.3 report: raw results, controls, methods](benchmarks/v13_report.md) · [Real sensor model and Arduino instructions](examples/arduino_har/)
+
+Try the pre-trained activity classifier (without Python):
+
+```bash
+cc -std=c99 -O3 examples/har_demo.c -o har-demo
+./har-demo
+```
+
+Train and export a stationary fused model using the CLI (one affine hidden layer followed by a dense output):
+
+```bash
+python -m seednet --model affine --pools 1024,dense --block 16 \
+  --bits 4,8 --epochs 80 --qat-epochs 8 --schedule stationary \
+  --fuse-width 4 --indexed --arm-dsp --out build/my_model
+cc -std=c99 -O3 build/my_model/smoke.c -o build/my_model/smoke
+./build/my_model/smoke
+```
+
+Choose `--fuse-width 1,4,8,16,32` for fusion or `0` for unfused stationary; use `--indexed` to evaluate indexed routing. `--activation-bits 6,7,8` changes symmetric activation range, not array storage, and must be calibrated/evaluated anew. The default 8-bit is strongest in our sensor tests.
+
+## Previous v1.2 improvements
 
 - **Group-permutation routing:** generate tile assignments for groups of 32 outputs rather than hashing every connection. A controllable 32/64/128-row cache reuses dot products. The direct path keeps scratch small.
 - **Packed INT4 and mixed INT4/INT8 weights:** two weights per byte, optional straight-through weight quantization-aware fine tuning, integer activation calibration; optional Cortex-M DSP with scalar fallback.
@@ -118,7 +156,7 @@ Use argmax on the INT32 logits; no softmax is needed for classification. [Full e
 | `docs/` | Architecture, step-by-step guide, board deployment, historical experiments |
 | `tests/` | Deterministic mapping, integer parity, quantization, CLI and C export tests |
 
-For an accuracy/latency/flash/SRAM decision, see the [v1.2 report](benchmarks/v12_report.md). Earlier methods and numerical results remain available in [v1.1](benchmarks/tile_report.md), [v1.0](benchmarks/validation.md), and the [historical README](docs/history.md). Benchmark reproduction commands are in the reports; native timings vary with hardware and load.
+For an accuracy/latency/flash/SRAM decision, see the [v1.3 report](benchmarks/v13_report.md) and [v1.2 report](benchmarks/v12_report.md). Earlier methods and numerical results remain available in [v1.1](benchmarks/tile_report.md), [v1.0](benchmarks/validation.md), and the [historical README](docs/history.md). Benchmark reproduction commands are in the reports; native timings vary with hardware and load.
 
 ## Related work and novelty
 

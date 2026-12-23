@@ -1,0 +1,16 @@
+{
+  "dataset": "mnist",
+  "train": 12000,
+  "test": 10000,
+  "base_epochs": 20,
+  "qat_epochs": 8,
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "meaning": "same weights across all schedules, exact C integer parity on all held-out data"
+}

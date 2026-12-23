@@ -1,0 +1,11 @@
+{
+  "dataset": "UCI HAR 192 features, subject-disjoint, same 40+8 epochs; packed 4 or 4/8 weights, 6/8-bit activation calibration",
+  "train": 7352,
+  "test": 2947,
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "meaning": "exact native parity all test items, ARM exact first 256 fixed windows; first-item instructions/stack"
+}
