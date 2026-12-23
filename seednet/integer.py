@@ -27,6 +27,7 @@ class IntegerModel:
         if x.ndim != 2 or not len(x) or x.shape[1] != network.layers[0].ni or not np.isfinite(x).all():
             raise ValueError('finite nonempty calibration matrix required')
         if activation_bits not in (6,7,8):raise ValueError("activation_bits must be 6, 7 or 8")
+        self.input_width=network.layers[0].ni
         self.activation_bits=activation_bits
         self.activation_max=(1<<(activation_bits-1))-1
         self.input_scale = max(float(np.max(np.abs(x))) / self.activation_max, 1e-12)
@@ -48,7 +49,10 @@ class IntegerModel:
             multiplier = None
             if i < len(network.layers)-1:
                 maximum = max(int(acc.max()), 0)
-                next_scale = max(maximum * scale / self.activation_max, 1e-12)
+                # All-zero or inactive calibration channels are valid. With no
+                # positive activation to estimate a scale, retain the accumulator's
+                # scale rather than dividing by an arbitrary tiny floor.
+                next_scale = max(maximum * scale / self.activation_max if maximum else scale, 1e-12)
                 multiplier = int(round(scale / next_scale * (1 << SHIFT)))
                 if not 0 <= multiplier <= LIMIT:
                     raise OverflowError('requantization multiplier outside int32')
@@ -64,7 +68,9 @@ class IntegerModel:
         return np.clip((np.maximum(x, 0) * multiplier + (1 << (SHIFT-1))) >> SHIFT, 0, maximum).astype(np.int8)
 
     def quantize_input(self, x):
-        return np.clip(np.rint(np.asarray(x, dtype=np.float64)/self.input_scale), -self.activation_max, self.activation_max).astype(np.int8)
+        x=np.asarray(x)
+        if x.ndim not in (1,2) or x.shape[-1]!=self.input_width or not np.issubdtype(x.dtype,np.number) or np.iscomplexobj(x) or not np.isfinite(x).all():raise ValueError("finite real model input vector or matrix required")
+        return np.clip(np.rint(x.astype(np.float64)/self.input_scale), -self.activation_max, self.activation_max).astype(np.int8)
 
     def predict_int(self, x):
         x = np.asarray(x)

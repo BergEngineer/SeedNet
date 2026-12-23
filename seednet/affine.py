@@ -44,8 +44,9 @@ class AffineNetwork(Network):
 
 def pack4(q):
     """Two signed symmetric [-7,7] values per byte; even index in low nibble."""
-    q=np.asarray(q,dtype=np.int8).ravel()
-    if np.any(q < -7) or np.any(q>7):raise ValueError('INT4 range')
+    q=np.asarray(q).ravel()
+    if not np.issubdtype(q.dtype,np.integer) or np.any(q < -7) or np.any(q>7):raise ValueError('INT4 requires integer values in [-7,7]')
+    q=q.astype(np.int8)
     u=(q.astype(np.int16)&15).astype(np.uint8)
     if len(u)%2:u=np.append(u,np.uint8(0))
     return u[::2]|(u[1::2]<<4)

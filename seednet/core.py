@@ -1,5 +1,6 @@
 """Small dense and procedurally weight-shared networks; NumPy training only."""
 import numpy as np
+from numbers import Integral, Real
 
 def mapping(n, buckets, seed, terms=1, block=1):
     if buckets < 1 or buckets & (buckets-1):
@@ -70,11 +71,21 @@ class Layer:
 
 class Network:
     def __init__(self,dims,buckets=None,terms=1,seed=1,block=1,tile=False):
+        dims=list(dims)
+        if len(dims)<2 or any(isinstance(v,(bool,np.bool_)) or not isinstance(v,Integral) or v<1 for v in dims):raise ValueError("dimensions must be positive integers")
+        if not isinstance(seed,Integral) or seed<0:raise ValueError("seed must be a nonnegative integer")
+        if terms not in (1,2):raise ValueError("terms must be 1 or 2")
+        if buckets is not None:
+            buckets=list(buckets)
+            if len(buckets)!=len(dims)-1:raise ValueError("one bucket count per layer")
+            if any(v is not None and (isinstance(v,(bool,np.bool_)) or not isinstance(v,Integral) or v<1 or v&(v-1)) for v in buckets):raise ValueError("each pool must be None or a positive power of two")
+        dims=list(map(int,dims));buckets=None if buckets is None else [None if v is None else int(v) for v in buckets]
         rng=np.random.default_rng(seed)
-        if len(dims)<2 or min(dims)<1:raise ValueError("invalid dimensions")
-        if buckets is not None and len(buckets)!=len(dims)-1:raise ValueError("one bucket count per layer")
         self.layers=[Layer(a,b,rng,None if buckets is None else buckets[i], int(rng.integers(1,2**32,dtype=np.uint64)),terms if buckets else 1,block if buckets else 1,tile) for i,(a,b) in enumerate(zip(dims,dims[1:]))]
     def predict(self,x,quant=False):
+        x=np.asarray(x)
+        if x.ndim not in (1,2) or x.shape[-1]!=self.layers[0].ni or not np.issubdtype(x.dtype,np.number) or np.iscomplexobj(x) or not np.isfinite(x).all():
+            raise ValueError("finite real input vector or matrix with model input width required")
         for i,l in enumerate(self.layers):
             p=l.p
             if quant:
@@ -85,6 +96,10 @@ class Network:
         return x
     def train(self,x,y,epochs=80,batch=64,lr=.003,seed=1,qat_bits=None):
         """Adam training; optional weight-quantization-aware STE fine tuning."""
+        x=np.asarray(x);y=np.asarray(y)
+        if x.ndim!=2 or len(x)==0 or x.shape[1]!=self.layers[0].ni or not np.issubdtype(x.dtype,np.number) or np.iscomplexobj(x) or not np.isfinite(x).all():raise ValueError("finite nonempty training matrix with model input width required")
+        if y.shape!=(len(x),) or not np.issubdtype(y.dtype,np.integer) or np.any(y<0) or np.any(y>=self.layers[-1].no):raise ValueError("training labels must be integer class IDs in model output range")
+        if not isinstance(epochs,Integral) or epochs<0 or not isinstance(batch,Integral) or batch<1 or not isinstance(lr,Real) or not np.isfinite(lr) or lr<=0:raise ValueError("valid epochs, batch size and positive finite learning rate required")
         bits=None if qat_bits is None else ([qat_bits]*len(self.layers) if isinstance(qat_bits,int) else list(qat_bits))
         if bits is not None and (len(bits)!=len(self.layers) or any(b not in (4,8) for b in bits)):raise ValueError("qat_bits must specify 4/8 per layer")
         rng=np.random.default_rng(seed)
@@ -114,6 +129,10 @@ class Network:
 
 def quantize(p,bits=8):
     if bits not in (4,8):raise ValueError("weight bits must be 4 or 8")
+    p=np.asarray(p)
+    if not p.size or not np.issubdtype(p.dtype,np.number) or np.iscomplexobj(p) or not np.isfinite(p).all():raise ValueError("quantization requires finite nonempty real weights")
     maximum=(1<<(bits-1))-1
-    scale=np.float32(max(float(np.max(np.abs(p)))/maximum,1e-12))
+    # Compute the absolute maximum in float64 to avoid integer-minimum overflow.
+    scale=np.float32(max(float(np.max(np.abs(p.astype(np.float64))))/maximum,1e-12))
+    if not np.isfinite(scale):raise OverflowError("weight quantization scale exceeds float32")
     return np.clip(np.rint(p/scale),-maximum,maximum).astype(np.int8),scale

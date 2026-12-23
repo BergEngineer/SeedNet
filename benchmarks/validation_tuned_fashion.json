@@ -1,0 +1,140 @@
+{
+  "dataset": "fashion",
+  "train_samples": 6000,
+  "validation_samples": 1200,
+  "selection_seed": 11,
+  "selection_split_seed": 9341,
+  "criterion": "Select smallest candidate within 1 percentage point of dense32 validation accuracy and lower data bytes; if none choose highest validation accuracy among smaller candidates. No test-set selection.",
+  "baseline_validation_accuracy": 85.83333333333333,
+  "baseline_data_bytes": 6768,
+  "candidates": [
+    {
+      "hidden": 64,
+      "block": 8,
+      "pool": 256,
+      "val_accuracy_pct": 84.0,
+      "model_data_bytes": 2804
+    },
+    {
+      "hidden": 64,
+      "block": 16,
+      "pool": 512,
+      "val_accuracy_pct": 85.41666666666666,
+      "model_data_bytes": 2292
+    },
+    {
+      "hidden": 64,
+      "block": 32,
+      "pool": 512,
+      "val_accuracy_pct": 84.91666666666666,
+      "model_data_bytes": 1908
+    },
+    {
+      "hidden": 64,
+      "block": 64,
+      "pool": 1024,
+      "val_accuracy_pct": 85.0,
+      "model_data_bytes": 2228
+    },
+    {
+      "hidden": 64,
+      "block": 128,
+      "pool": 1024,
+      "val_accuracy_pct": 85.5,
+      "model_data_bytes": 2100
+    },
+    {
+      "hidden": 128,
+      "block": 8,
+      "pool": 256,
+      "val_accuracy_pct": 84.91666666666666,
+      "model_data_bytes": 5300
+    },
+    {
+      "hidden": 128,
+      "block": 16,
+      "pool": 512,
+      "val_accuracy_pct": 85.75,
+      "model_data_bytes": 4020
+    },
+    {
+      "hidden": 128,
+      "block": 32,
+      "pool": 512,
+      "val_accuracy_pct": 85.25,
+      "model_data_bytes": 3252
+    },
+    {
+      "hidden": 128,
+      "block": 64,
+      "pool": 1024,
+      "val_accuracy_pct": 86.25,
+      "model_data_bytes": 3380
+    },
+    {
+      "hidden": 128,
+      "block": 128,
+      "pool": 1024,
+      "val_accuracy_pct": 86.58333333333333,
+      "model_data_bytes": 3124
+    }
+  ],
+  "selected": {
+    "hidden": 64,
+    "block": 32,
+    "pool": 512,
+    "val_accuracy_pct": 84.91666666666666,
+    "model_data_bytes": 1908
+  },
+  "test": [
+    {
+      "model": "dense32",
+      "seed": 11,
+      "accuracy_int8_pct": 83.91,
+      "model_data_bytes": 6768,
+      "test_samples": 10000,
+      "exact_native": 10000
+    },
+    {
+      "model": "selected_pair",
+      "seed": 11,
+      "accuracy_int8_pct": 82.28999999999999,
+      "model_data_bytes": 1908,
+      "test_samples": 10000,
+      "exact_native": 10000
+    },
+    {
+      "model": "dense32",
+      "seed": 22,
+      "accuracy_int8_pct": 83.23,
+      "model_data_bytes": 6768,
+      "test_samples": 10000,
+      "exact_native": 10000
+    },
+    {
+      "model": "selected_pair",
+      "seed": 22,
+      "accuracy_int8_pct": 82.42,
+      "model_data_bytes": 1908,
+      "test_samples": 10000,
+      "exact_native": 10000
+    },
+    {
+      "model": "dense32",
+      "seed": 33,
+      "accuracy_int8_pct": 83.91999999999999,
+      "model_data_bytes": 6768,
+      "test_samples": 10000,
+      "exact_native": 10000
+    },
+    {
+      "model": "selected_pair",
+      "seed": 33,
+      "accuracy_int8_pct": 81.3,
+      "model_data_bytes": 1908,
+      "test_samples": 10000,
+      "exact_native": 10000
+    }
+  ],
+  "note": "Model bytes include explicit route table and 4-byte INT8 output multiplier. Host C parity, not physical timing."
+}

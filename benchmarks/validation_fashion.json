@@ -1,0 +1,17 @@
+{
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "datasets": [
+    "fashion"
+  ],
+  "epochs": 40,
+  "qat_epochs": 8,
+  "common_final_lsb": 0.125,
+  "digits_split_seed": 42,
+  "fashion_train": 6000,
+  "note": "No physical timing; C portable INT32 exact to Python; fixed Q31 output boundary assessed host",
+  "numpy": "2.3.5"
+}
