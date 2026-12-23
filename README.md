@@ -41,6 +41,10 @@ We now compare the actual Arm CMSIS-NN 8.0.0 optimized fully-connected routines 
 
 **71.86% less stored model data and 6.25% less latency** (1.067× speedup) against the official optimized kernel, on this single-board single-seed 192-window benchmark. All 1,920 reference comparisons matched exactly on the board. The winning variant reuses ESP-NN's SIMD dot primitive and specializes routes into executable code: model-data bytes are not total footprint, and full-holdout INT8 accuracy for this new output scale is pending. [Physical report, raw CSV and limitations](benchmarks/espnn_esp32s3_report.md) · [Step-by-step reproduction](examples/espnn_benchmark/README.md).
 
+### Standalone flash footprint and compact SIMD follow-up
+
+With identical SDK, test data, runtime and single-model timing harness, the original fast SIMD winner compiles to a 332,176-byte application versus 337,600 bytes for ESP-NN dense32 (5,424 bytes smaller, counting code). A new exact LUT32 variant compiles to 330,480 bytes; the five compact variants have passed 2,880 fixed-window host checks and 20,480 randomized/extreme comparisons. Physical timing of the new variants is pending. [Footprint report](benchmarks/espnn_compact_footprint.md) · [Compact benchmark](examples/espnn_compact/README.md).
+
 ### Run the physical ESP32 benchmark
 
 Run `python3 tools/run_esp32.py` on Ubuntu/Linux with the board connected. The script compiles and (after your explicit confirmation) uploads a seven-model benchmark, checks exact reference logits and captures real device timing to CSV. [Full instructions and scope](examples/esp32_benchmark/README.md).
