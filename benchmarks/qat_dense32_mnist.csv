@@ -1,0 +1,7 @@
+dataset,model,bits,seed,kernel,model_bytes,activation_bytes,scratch_bytes,accuracy_pct,latency_us
+mnist,dense32,8,11,direct,6764,32,0,94.57,0.8234233333333333
+mnist,dense32,4,11,direct,3468,32,0,93.67,8.390344722222222
+mnist,dense32,8,22,direct,6764,32,0,94.77,0.6342877777777778
+mnist,dense32,4,22,direct,3468,32,0,93.91000000000001,8.110291111111112
+mnist,dense32,8,33,direct,6764,32,0,94.67,0.46412638888888885
+mnist,dense32,4,33,direct,3468,32,0,94.08999999999999,7.798393055555556

@@ -1,0 +1,13 @@
+dataset,model,bits,qat,cache_rows,seed,samples_exact,instructions,stack_bytes,text_bytes,rodata_bytes,model_bytes
+fashion,affine64,8,False,0,11,256,98001,184,396,2856,2864
+fashion,affine64,8,False,32,11,256,49142,380,456,2856,2864
+fashion,affine64,8,False,64,11,256,31023,512,498,2856,2864
+fashion,affine64,8,False,128,11,256,21672,744,428,2856,2864
+fashion,affine64,4,True,0,11,256,178413,208,608,1704,1712
+fashion,affine64,4,True,32,11,256,92790,400,640,1704,1712
+fashion,affine64,4,True,64,11,256,54599,536,684,1704,1712
+fashion,affine64,4,True,128,11,256,35459,776,636,1704,1712
+fashion,affine64,4-8,True,0,11,256,160771,184,438,2344,2352
+fashion,affine64,4-8,True,32,11,256,80903,388,514,2344,2352
+fashion,affine64,4-8,True,64,11,256,47047,516,542,2344,2352
+fashion,affine64,4-8,True,128,11,256,29773,748,486,2344,2352

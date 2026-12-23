@@ -31,7 +31,7 @@ def tile_mapping(ni, no, buckets, seed, terms=1, block=4):
     Handle a short final tile without padding the feature vector. The hash index
     is row-major tile index (and term); byte addresses never wrap within a tile.
     """
-    if block not in (2,4,8,16,32) or buckets < block or buckets & (buckets-1):
+    if block not in (2,4,8,16,32,64,128) or buckets < block or buckets & (buckets-1):
         raise ValueError("tile block must be power-of-two and divide pool")
     if seed < 1 or seed > 0xffffffff or terms not in (1,2):
         raise ValueError("nonzero uint32 seed and 1 or 2 terms required")
@@ -83,7 +83,10 @@ class Network:
             x=x@l.weights(p).T+l.b
             if i<len(self.layers)-1:x=np.maximum(x,0)
         return x
-    def train(self,x,y,epochs=80,batch=64,lr=.003,seed=1):
+    def train(self,x,y,epochs=80,batch=64,lr=.003,seed=1,qat_bits=None):
+        """Adam training; optional weight-quantization-aware STE fine tuning."""
+        bits=None if qat_bits is None else ([qat_bits]*len(self.layers) if isinstance(qat_bits,int) else list(qat_bits))
+        if bits is not None and (len(bits)!=len(self.layers) or any(b not in (4,8) for b in bits)):raise ValueError("qat_bits must specify 4/8 per layer")
         rng=np.random.default_rng(seed)
         params=[v for l in self.layers for v in (l.p,l.b)]
         m=[np.zeros_like(p) for p in params];v=[np.zeros_like(p) for p in params];t=0
@@ -92,7 +95,10 @@ class Network:
             for start in range(0,len(x),batch):
                 idx=order[start:start+batch];acts=[x[idx]];weights=[]
                 for i,l in enumerate(self.layers):
-                    w=l.weights();weights.append(w);z=acts[-1]@w.T+l.b
+                    p=l.p
+                    if bits is not None:
+                        q,s=quantize(p,bits[i]);p=q.astype(np.float32)*s
+                    w=l.weights(p);weights.append(w);z=acts[-1]@w.T+l.b
                     acts.append(np.maximum(z,0) if i<len(self.layers)-1 else z)
                 logits=acts[-1];delta=np.exp(logits-logits.max(axis=1,keepdims=True));delta/=delta.sum(axis=1,keepdims=True)
                 delta[np.arange(len(idx)),y[idx]]-=1;delta/=len(idx)
@@ -106,6 +112,8 @@ class Network:
                     p-=lr*(m[j]/(1-.9**t))/(np.sqrt(v[j]/(1-.999**t))+1e-8)
         return self
 
-def quantize(p):
-    scale=np.float32(max(float(np.max(np.abs(p)))/127,1e-12))
-    return np.clip(np.rint(p/scale),-127,127).astype(np.int8),scale
+def quantize(p,bits=8):
+    if bits not in (4,8):raise ValueError("weight bits must be 4 or 8")
+    maximum=(1<<(bits-1))-1
+    scale=np.float32(max(float(np.max(np.abs(p)))/maximum,1e-12))
+    return np.clip(np.rint(p/scale),-maximum,maximum).astype(np.int8),scale

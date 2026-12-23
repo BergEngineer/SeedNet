@@ -1,0 +1,28 @@
+{
+  "dataset": "Fashion-MNIST, 14x14 average pooled",
+  "seed": 11,
+  "dimensions": [
+    196,
+    128,
+    10
+  ],
+  "pools": [
+    1024,
+    null
+  ],
+  "block": 32,
+  "terms": 1,
+  "weight_bits": [
+    4,
+    8
+  ],
+  "qat_epochs": 8,
+  "train": 12000,
+  "test": 10000,
+  "accuracy_pct": 84.31,
+  "model_data_bytes": 2352,
+  "activation_bytes": 128,
+  "cache_array_bytes": 640,
+  "input_scale": 0.007874015748031496,
+  "output_scale": 0.0012683919447376672
+}

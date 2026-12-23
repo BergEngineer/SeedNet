@@ -1,0 +1,4 @@
+dataset,model,bits,seed,kernel,model_bytes,activation_bytes,scratch_bytes,accuracy_pct,latency_us
+fashion,affine128_2,8,11,cache128,2864,128,544,84.31,1.6381355555555557
+fashion,affine128_2,8,22,cache128,2864,128,544,83.89999999999999,1.6732608333333332
+fashion,affine128_2,8,33,cache128,2864,128,544,84.17999999999999,1.340003611111111

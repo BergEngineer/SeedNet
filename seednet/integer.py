@@ -18,9 +18,10 @@ class IntegerLayer:
     weights: np.ndarray
     bias: np.ndarray
     multiplier: int | None
+    bits: int = 8
 
 class IntegerModel:
-    def __init__(self, network, calibration):
+    def __init__(self, network, calibration, weight_bits=8):
         x = np.asarray(calibration, dtype=np.float64)
         if x.ndim != 2 or not len(x) or x.shape[1] != network.layers[0].ni or not np.isfinite(x).all():
             raise ValueError('finite nonempty calibration matrix required')
@@ -28,11 +29,13 @@ class IntegerModel:
         qx = self.quantize_input(x)
         self.layers = []
         sx = self.input_scale
+        bits=[weight_bits]*len(network.layers) if isinstance(weight_bits,int) else list(weight_bits)
+        if len(bits)!=len(network.layers) or any(b not in (4,8) for b in bits):raise ValueError("one weight precision (4 or 8) per layer")
         for i, l in enumerate(network.layers):
-            q, sw = quantize(l.p)
+            q, sw = quantize(l.p,bits[i])
             scale = sx * float(sw)
             raw_bias = np.rint(l.b.astype(np.float64) / scale)
-            worst = l.ni * 128 * 127 * (l.terms if l.buckets else 1)
+            worst = l.ni * 128 * ((1<<(bits[i]-1))-1) * (l.terms if l.buckets else 1)
             if not np.isfinite(raw_bias).all() or np.max(np.abs(raw_bias)) + worst > LIMIT:
                 raise OverflowError('INT32 accumulator cannot be bounded safely')
             b = raw_bias.astype(np.int32)
@@ -49,7 +52,7 @@ class IntegerModel:
                     raise OverflowError('requantization multiplier underflow')
                 qx = self._relu(acc, multiplier)
                 sx = next_scale
-            self.layers.append(IntegerLayer(l, q, b, multiplier))
+            self.layers.append(IntegerLayer(l, q, b, multiplier,bits[i]))
         self.output_scale = scale
 
     @staticmethod
@@ -72,7 +75,7 @@ class IntegerModel:
 
     @property
     def data_bytes(self):
-        return sum(l.weights.nbytes + l.bias.nbytes + 4*(l.source.buckets is not None) + 4*(l.multiplier is not None) for l in self.layers)
+        return sum((l.weights.size*l.bits+7)//8 + l.bias.nbytes + 4*(l.source.buckets is not None) + 4*(l.multiplier is not None) for l in self.layers)
 
     @property
     def activation_bytes(self):
@@ -81,6 +84,7 @@ class IntegerModel:
 
 def export_integer(model, path, branchless=False, *, tile_cache=False, unroll=False, arm_dsp=False, tile_specialized=False):
     """Export portable C99. Caller must supply quantized [-127,127] input."""
+    if any(getattr(q.source,"affine",False) or q.bits!=8 for q in model.layers):raise ValueError("affine and packed models require export_affine")
     lines = ['/* SeedNet integer inference; input/output must not alias. */',
              '#ifndef SEEDNET_INTEGER_H', '#define SEEDNET_INTEGER_H', '#include <stdint.h>',
              'static inline uint32_t sni_next(uint32_t *s) { uint32_t v=*s; v^=v<<13; v^=v>>17; v^=v<<5; return *s=v; }',

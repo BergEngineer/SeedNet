@@ -1,0 +1,17 @@
+{
+  "dataset": "fashion",
+  "train": 12000,
+  "test": 10000,
+  "base_epochs": 20,
+  "qat_epochs": 8,
+  "qat_lr": 0.001,
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "meaning": "weight STE fine-tune, float activation training, then integer activation calibration; same protocol for dense and affine"
+}

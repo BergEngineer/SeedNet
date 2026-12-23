@@ -1,0 +1,4 @@
+dataset,model,bits,seed,kernel,model_bytes,activation_bytes,scratch_bytes,accuracy_pct,latency_us
+mnist,affine128_2,8,11,cache128,2864,128,544,94.07,1.2565052777777779
+mnist,affine128_2,8,22,cache128,2864,128,544,94.24,1.141935
+mnist,affine128_2,8,33,cache128,2864,128,544,94.31,1.1795333333333333

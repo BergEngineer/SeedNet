@@ -1,0 +1,2 @@
+dataset,model,bits,qat,cache_rows,seed,samples_exact,instructions,stack_bytes,text_bytes,rodata_bytes,model_bytes
+fashion,dense32,8,True,0,11,256,18811,68,228,6760,6764

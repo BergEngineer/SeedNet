@@ -10,3 +10,4 @@ build/
 *.su
 seednet-demo
 tile-demo
+affine-demo

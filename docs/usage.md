@@ -1,0 +1,119 @@
+# Step-by-step user guide
+
+## A. Install (Ubuntu/Linux, macOS with Clang, or Windows WSL)
+
+```bash
+# Linux if Python/venv/compiler are not installed:
+sudo apt install git python3 python3-venv build-essential
+# Clone the current version:
+git clone https://github.com/BergEngineer/SeedNet.git
+cd SeedNet
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip install -e .
+```
+
+The `requirements.txt` file installs NumPy and scikit-learn. The editable install provides the `seednet` CLI; `python -m seednet` is equivalent and works directly from the repository. No GPU, PyTorch or TensorFlow is needed. The pre-trained C demos do not require Python or pip at all.
+
+## B. Run the pre-trained model in C first
+
+From the repository root:
+
+```bash
+cc -std=c99 -O3 examples/affine_demo.c -o affine-demo
+./affine-demo
+```
+
+The demo uses a committed trained `brain.h` and the first ten fixed held-out 8×8 handwritten-digit inputs in `examples/arduino_affine/samples.h`. It prints the actual prediction and expected label for each sample, then counts matching host predictions (9/10 correct labels; 10/10 host parity for the committed sample set). It runs purely in integer C; no neural-network library, dataset download or dynamic allocation is required. The demo is a sanity check, not a dataset-wide accuracy estimate. A nonzero process exit signals mismatch with the checked reference.
+
+## C. Train an actual neural network and produce your own C header
+
+```bash
+python -m seednet --model affine --pools 1024,256 --block 16 \
+  --bits 4,8 --epochs 80 --qat-epochs 8 --cache-rows 32 --arm-dsp \
+  --out build/my_model
+```
+
+Defaults use the built-in scikit-learn Digits dataset (8×8 grayscale, normalized to `[0,1]`; 1,347 train / 450 holdout). The command trains, fine-tunes quantized weights, calibrates input/activation scales on training data only, evaluates the holdout, and writes:
+
+| File | Purpose |
+|---|---|
+| `brain.h` | Self-contained trained integer model, interface constants and prediction function |
+| `model_info.json` | Architecture, holdout accuracy, precision, seed, scales and byte accounting |
+| `smoke.c` | First ten fixed test inputs and exact reference logits |
+
+Compile and check the exported model immediately:
+
+```bash
+cc -std=c99 -O3 build/my_model/smoke.c -o build/my_model/smoke
+./build/my_model/smoke
+# Expect: PASS: 10 samples, exact integer logits
+```
+
+This confirms the generated C matches the Python integer reference. Compare the `heldout_accuracy_pct`, `model_data_bytes`, `activation_bytes`, and `cache_array_bytes` in `model_info.json`; the latter two are not complete stack/firmware figures.
+
+## D. Train on your own data (e.g. robot sensor classification)
+
+Collect independent labelled observations. Features must be a fixed-length numeric vector per observation; class labels must be integers `0..C-1`, with every class present in training. In the example below, create data using known sensor features and labels. Do not mix adjacent observations from the same recording into train/test if that leaks information. Use your own independently recorded holdout when possible.
+
+```python
+import numpy as np
+# Replace these arrays with independently recorded or labelled observations.
+# Every row must contain the same sensor features, in the same order.
+x_train = np.asarray(train_features, dtype=np.float32)
+y_train = np.asarray(train_labels, dtype=np.int64)
+x_test = np.asarray(test_features, dtype=np.float32)
+y_test = np.asarray(test_labels, dtype=np.int64)
+np.savez('robot_data.npz', x_train=x_train, y_train=y_train,
+         x_test=x_test, y_test=y_test)
+```
+
+Then use a compact first layer and dense output, e.g.:
+
+```bash
+python -m seednet --npz robot_data.npz --model affine --hidden 64 \
+  --pools 256,dense --block 8 --bits 8 --epochs 80 --cache-rows 0 \
+  --out build/robot
+cc -std=c99 -O3 build/robot/smoke.c -o build/robot/smoke
+./build/robot/smoke
+```
+
+`--divisor 255` is useful if custom inputs are raw 8-bit pixels. The same preprocessing (feature order, divisor, centering if you applied it externally, class map) must be used at inference. The CLI assumes you have already made features meaningful; it is not an image-resizing or sensor-processing engine. If `x_test/y_test` are omitted, the CLI uses an automatic stratified 25% holdout; for correlated recordings create explicit splits instead.
+
+## E. Choose model and precision
+
+| Option | Meaning |
+|---|---|
+| `--model affine` | v1.2 group-permutation tiles; `--bits 4` or mixed precision supported |
+| `--model tile` | v1.1 independently hashed tiles; INT8 only |
+| `--model dense` | Ordinary fully connected control; INT8 / packed INT4 supported |
+| `--hidden 128` | Number of virtual hidden neurons |
+| `--pools 1024,256` | Learned pool entries per layer, powers of two; `dense` as a layer value keeps ordinary weights |
+| `--block 16` | Tile width (power of two up to 128, must fit in each pooled layer) |
+| `--terms 2` | Sum two generated tiles from the same pool; default 1 |
+| `--bits 4,8` | First layer INT4, second layer INT8; `4` or `8` applies to both |
+| `--qat-epochs 8` | Weight STE fine-tuning after normal training; recommended for INT4 |
+| `--cache-rows 0` | Direct kernel; no additional cache arrays |
+| `--cache-rows 32`, `64`, `128` | Affine cache chunk; SRAM/compute tradeoff, choose a multiple of 32 |
+| `--arm-dsp` | DSP-specific acceleration on supported little-endian ARM, scalar fallback elsewhere |
+| `--seed 11` | Reproducible model initialization/training; fixed train split seed 42 when automatic |
+
+Run `python -m seednet --help` for the live options. With the legacy tile model, cache can be `0` or the whole hidden width; affine supports output chunk sizes. Dense has no cache. Four-bit weights are packed in flash; activations remain INT8. Quantization-aware fine tuning is not a guarantee of higher heldout accuracy. See [architecture](architecture.md) and [benchmark report](../benchmarks/v12_report.md) for limitations.
+
+## F. Bring it to an embedded target
+
+Follow the [Arduino / ESP32 deployment guide](hardware.md). In a C/C++ program, include `brain.h` and supply `int8_t input[SEEDNET_INPUTS]`, `int32_t logits[SEEDNET_OUTPUTS]`. Convert input with the training preprocessing plus `SEEDNET_INPUT_SCALE`; clip and round to `[-127,127]`. The model returns logits, not softmax probabilities. Use argmax to choose a class. A generated model header should be built into one translation unit to avoid duplicate static constant arrays.
+
+## G. Reproduce the research and tests
+
+```bash
+python -m unittest discover -v
+# Two classification benchmarks on a 12k-train, 10k-test protocol:
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.affine_eval --dataset fashion
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.affine_eval --dataset mnist
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.qat_eval --dataset fashion
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.qat_eval --dataset mnist
+```
+
+Fashion/MNIST datasets download into `.data/` with checksums verified. The optional ARM instructions are in the [benchmark report](../benchmarks/v12_report.md). A rerun overwrites the corresponding local CSV; use `--out new_filename.csv` to preserve the published data. Native timing depends on host CPU, compiler and load. On a constrained board, measure flash, stack/SRAM, real latency and energy separately; functional emulation is not a board measurement.

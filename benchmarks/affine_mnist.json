@@ -1,0 +1,15 @@
+{
+  "dataset": "mnist",
+  "train": 12000,
+  "test": 10000,
+  "epochs": 20,
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "protocol": "12k training subset; 14x14 average pooled images; 10k official test items; exact integer parity for all C kernels"
+}

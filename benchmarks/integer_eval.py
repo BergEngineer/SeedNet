@@ -10,12 +10,12 @@ FASHION_URL='https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/mas
 FILES={ 'train-images-idx3-ubyte.gz':'8d4fb7e6c68d591d4c3dfef9ec88bf0d', 'train-labels-idx1-ubyte.gz':'25c81989df183df01b3e8a0aad5dffbe', 't10k-images-idx3-ubyte.gz':'bef4ecab320f06d8554ea6380940ec79', 't10k-labels-idx1-ubyte.gz':'bb300cfdad3c16e7a12a480ee83cd310' }
 # Official checksums from https://github.com/zalandoresearch/fashion-mnist
 
-def fashion(cache, train_size):
+def fashion(cache, train_size, *, url=FASHION_URL, files=FILES):
     cache=Path(cache); cache.mkdir(parents=True,exist_ok=True)
-    for name,digest in FILES.items():
+    for name,digest in files.items():
         path=cache/name
         if not path.exists():
-            with urllib.request.urlopen(FASHION_URL+name,timeout=120) as response:
+            with urllib.request.urlopen(url+name,timeout=120) as response:
                 data=response.read()
             if hashlib.md5(data).hexdigest()!=digest:raise ValueError('checksum mismatch: '+name)
             path.write_bytes(data)
@@ -33,8 +33,8 @@ def fashion(cache, train_size):
     if train_size<len(xtr):xtr,_,ytr,_=train_test_split(xtr,ytr,train_size=train_size,random_state=42,stratify=ytr)
     return xtr,xte,ytr,yte
 
-def native_integer(model,x,folder,branchless=True,**options):
-    folder=Path(folder); size,scratch=export_integer(model,folder/'model.h',branchless=branchless,**options)
+def native_integer(model,x,folder,branchless=True,exporter=None,**options):
+    folder=Path(folder); size,scratch=(export_integer(model,folder/'model.h',branchless=branchless,**options) if exporter is None else exporter(model,folder/'model.h',**options))
     (folder/'runner.c').write_text('''#include "model.h"
 #include <time.h>
 void predict(const int8_t*x,int32_t*y){seednet_predict_int8(x,y);}

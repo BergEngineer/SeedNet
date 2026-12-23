@@ -1,0 +1,7 @@
+{
+  "zig": "0.17.1",
+  "cpu": "cortex_m4",
+  "unicorn": "2.1.4",
+  "seed": 11,
+  "meaning": "real linked Thumb code in functional emulator; all first 256 official test inputs per kernel exact; first-input instructions/stack, not physical board time"
+}

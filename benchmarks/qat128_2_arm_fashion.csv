@@ -1,0 +1,5 @@
+dataset,model,bits,qat,cache_rows,seed,samples_exact,instructions,stack_bytes,text_bytes,rodata_bytes,model_bytes
+fashion,affine128_2,8,True,0,11,256,164276,192,548,2856,2864
+fashion,affine128_2,8,True,32,11,256,30296,352,546,2856,2864
+fashion,affine128_2,8,True,64,11,256,21444,488,614,2856,2864
+fashion,affine128_2,8,True,128,11,256,16971,724,568,2856,2864

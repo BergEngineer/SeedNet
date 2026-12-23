@@ -1,0 +1,7 @@
+dataset,model,bits,seed,kernel,model_bytes,activation_bytes,scratch_bytes,accuracy_pct,latency_us
+fashion,dense32,8,11,direct,6764,32,0,84.87,0.4867497222222222
+fashion,dense32,4,11,direct,3468,32,0,84.39,7.350293611111111
+fashion,dense32,8,22,direct,6764,32,0,84.68,0.4871419444444445
+fashion,dense32,4,22,direct,3468,32,0,84.08,6.995945833333333
+fashion,dense32,8,33,direct,6764,32,0,84.22,0.45407444444444445
+fashion,dense32,4,33,direct,3468,32,0,84.07,7.9186580555555555
