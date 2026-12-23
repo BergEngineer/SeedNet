@@ -6,6 +6,10 @@
 
 SeedNet is an MIT-licensed research toolkit for compact neural classifiers. Instead of storing an independent parameter for every connection, it trains a dictionary of shared weight tiles and generates their placement and sign from a seed. The C inference engine uses integer arithmetic and reconstructs or reuses tile dot products without allocating an expanded weight matrix. It can trade extra computation or SRAM for much smaller model storage. **The seed does not encode arbitrary trained weights**; the learned dictionary is still required.
 
+## Physical ESP32 benchmark
+
+Run `python3 tools/run_esp32.py` on Ubuntu/Linux with the board connected. The script compiles and (after your explicit confirmation) uploads a seven-model benchmark, checks exact reference logits and captures real device timing to CSV. [Full instructions and scope](examples/esp32_benchmark/README.md). No physical-board results have been recorded yet.
+
 ## v1.3: an exact SRAM-aware scheduler, and a real sensor task
 
 SeedNet now supports a **stationary tile lookup table** with exact hidden/output layer fusion. It computes a small table of dictionary dot products once, streams hidden neurons in chunks as small as one, and consumes each chunk immediately in the final dense head. The existing per-input cache remains available for different shapes. For suitable models the table safely uses signed INT16 instead of INT32, without approximate arithmetic.

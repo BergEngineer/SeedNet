@@ -14,3 +14,4 @@ jobs:
       - run: cc -std=c99 -O3 examples/tile_demo.c -o /tmp/seednet-tile-demo && /tmp/seednet-tile-demo
       - run: cc -std=c99 -O3 -Wall -Wextra -Werror examples/affine_demo.c -o /tmp/seednet-affine-demo && /tmp/seednet-affine-demo
       - run: cc -std=c99 -O3 -Wall -Wextra -Werror examples/har_demo.c -o /tmp/seednet-har-demo && /tmp/seednet-har-demo
+      - run: cd examples/esp32_benchmark && g++ -std=c++11 -O3 -Wall -Wextra -Werror *.cpp host_test/check.cpp -o /tmp/seednet-board-host && /tmp/seednet-board-host
