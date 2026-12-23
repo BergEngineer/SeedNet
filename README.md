@@ -31,6 +31,10 @@ We now compare the actual Arm CMSIS-NN 8.0.0 optimized fully-connected routines 
 
 **Tiny: 81.76% less model data and 2.26× faster on actual hardware** than our portable dense32 INT8 baseline. All 1,344 sample-level reference comparisons matched exactly. Balanced achieves comparable full-holdout accuracy (83.75% vs 83.64% for dense32); tiny trades 1.46 percentage points on the full host holdout for reduced storage and latency. Single board, seed and run; not a comparison against ESP-NN. [Physical benchmark report and raw data](benchmarks/esp32s3_report.md).
 
+### ESP-NN optimized S3 comparison (new)
+
+We have prepared a dedicated ten-profile [ESP-NN comparison](examples/espnn_benchmark/README.md) using the official ESP-NN 1.6.0 optimized fully-connected kernel and two exact SIMD-specialized SeedNet variants. All profiles use the same INT8 output boundary and fixed test inputs; 1,920/1,920 host comparisons passed. The S3 firmware is compiled, vendor SIMD symbols verified, and physical measurements are pending.
+
 ### Run the physical ESP32 benchmark
 
 Run `python3 tools/run_esp32.py` on Ubuntu/Linux with the board connected. The script compiles and (after your explicit confirmation) uploads a seven-model benchmark, checks exact reference logits and captures real device timing to CSV. [Full instructions and scope](examples/esp32_benchmark/README.md).

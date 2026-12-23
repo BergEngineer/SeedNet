@@ -68,7 +68,7 @@ def detect_board(data,port):
   fqbn+=':CDCOnBoot=cdc' + (',USBMode=hwcdc' if board=='esp32s3' else '')
  return fqbn
 
-def collect(port,folder,timeout):
+def collect(port,folder,timeout,metadata=None):
  folder.mkdir(parents=True,exist_ok=True);rawpath=folder/'serial.txt'
  # Reopening USB serial after flashing can reset the board; firmware repeats and also accepts S.
  deadline=time.monotonic()+timeout;fd=None
@@ -93,7 +93,7 @@ def collect(port,folder,timeout):
       meta=next((v for v in block if v.startswith('META,')),None);header=next((i for i,v in enumerate(block) if v.startswith('model,param_bytes,')),None)
       if header is None or meta is None:raise RuntimeError('incomplete firmware output')
       lines=[v for v in block[header:] if not v.startswith('ERROR,')];data=list(csv.DictReader(lines))
-      expected=json.loads((SKETCH/'metadata.json').read_text())['models'];names=[m['name'] for m in expected]
+      expected=json.loads((metadata or (SKETCH/'metadata.json')).read_text())['models'];names=[m['name'] for m in expected]
       if [r.get('model') for r in data]!=names:raise RuntimeError('missing benchmark profiles; see serial.txt')
       with (folder/'results.csv').open('w',newline='') as f:w=csv.DictWriter(f,fieldnames=data[0].keys());w.writeheader();w.writerows(data)
       (folder/'metadata.txt').write_text(meta+'\n'+s+'\n')
@@ -104,10 +104,10 @@ def collect(port,folder,timeout):
  finally:os.close(fd)
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--port');p.add_argument('--fqbn');p.add_argument('--compile-only',action='store_true');p.add_argument('--monitor-only',action='store_true');p.add_argument('--yes',action='store_true',help='explicitly authorize replacing existing application');p.add_argument('--timeout',type=int,default=150);p.add_argument('--cache',type=Path,default=Path.home()/'.cache/seednet-esp32');a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--port');p.add_argument('--fqbn');p.add_argument('--compile-only',action='store_true');p.add_argument('--monitor-only',action='store_true');p.add_argument('--yes',action='store_true',help='explicitly authorize replacing existing application');p.add_argument('--timeout',type=int,default=150);p.add_argument('--metadata',type=Path,help='expected benchmark metadata for monitor-only mode');p.add_argument('--cache',type=Path,default=Path.home()/'.cache/seednet-esp32');a=p.parse_args()
  if a.compile_only and a.monitor_only:p.error('choose one mode')
  folder=ROOT/'build'/'esp32-results'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S');a.cache.mkdir(parents=True,exist_ok=True)
- if a.monitor_only:collect(choose_port(a.port),folder,a.timeout);return
+ if a.monitor_only:collect(choose_port(a.port),folder,a.timeout,a.metadata);return
  cli=get_cli(a.cache)
  # Reuse an existing Arduino ESP32 platform if available. Otherwise isolate the install.
  standard=Path.home()/'.arduino15';installed=standard/'packages/esp32/hardware/esp32';reuse=installed.is_dir() and any(installed.iterdir())
