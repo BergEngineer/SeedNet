@@ -1,0 +1,9 @@
+dataset,model,logits_exact,instructions_first_sample,stack_high_water_bytes,text_bytes,rodata_bytes,activation_bytes
+digits,dense128,450,59046,156,174,10024,128
+digits,dense22,450,10229,52,178,1756,22
+digits,seed4_1280,450,132446,164,278,1832,128
+fashion,dense128,256,160261,156,174,26920,128
+fashion,dense13,256,16367,44,178,2770,13
+fashion,dense32,256,40171,60,174,6760,32
+fashion,seed4_1152,256,364430,164,280,1704,128
+fashion,hybrid4,256,354739,164,232,2856,128

@@ -1,0 +1,8 @@
+{
+  "zig": "0.17.1",
+  "cpu": "cortex_m4",
+  "unicorn": "2.1.4",
+  "seed": 11,
+  "samples": "all 450 digits, first 256 Fashion-MNIST official test images; instruction and stack observations on the first input of each model",
+  "meaning": "executed linked Thumb ELF in functional emulator; not cycle-accurate, not physical hardware; stack excludes caller, interrupts, I/O buffers"
+}

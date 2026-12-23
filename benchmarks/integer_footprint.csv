@@ -1,0 +1,21 @@
+dataset,model,cpu,model_data_bytes,activation_bytes,text_bytes,rodata_bytes,data_bytes,bss_bytes,exidx_bytes,stack_report,undefined_symbols
+digits,dense128,cortex_m0,10028,128,164,10024,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+digits,dense128,cortex_m4,10028,128,174,10024,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+digits,dense22,cortex_m0,1760,22,164,1756,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+digits,dense22,cortex_m4,1760,22,178,1756,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+digits,dense40,cortex_m0,3164,40,164,3160,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+digits,dense40,cortex_m4,3164,40,174,3160,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+digits,seed4_1280,cortex_m0,1844,128,276,1832,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+digits,seed4_1280,cortex_m4,1844,128,278,1832,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+fashion,dense128,cortex_m0,26924,128,164,26920,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+fashion,dense128,cortex_m4,26924,128,174,26920,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+fashion,dense8,cortex_m0,1724,8,164,1688,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+fashion,dense8,cortex_m4,1724,8,174,1688,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+fashion,dense13,cortex_m0,2774,13,164,2770,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+fashion,dense13,cortex_m4,2774,13,178,2770,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+fashion,dense16,cortex_m0,3404,16,164,3400,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+fashion,dense16,cortex_m4,3404,16,174,3400,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+fashion,seed4_1152,cortex_m0,1716,128,276,1704,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+fashion,seed4_1152,cortex_m4,1716,128,280,1704,0,0,8,not reported,U __aeabi_unwind_cpp_pr0
+fashion,hybrid4,cortex_m0,2864,128,216,2856,0,0,8,not reported,U __aeabi_lmul;          U __aeabi_unwind_cpp_pr0
+fashion,hybrid4,cortex_m4,2864,128,232,2856,0,0,8,not reported,U __aeabi_unwind_cpp_pr0

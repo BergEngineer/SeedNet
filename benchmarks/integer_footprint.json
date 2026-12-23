@@ -1,0 +1,7 @@
+{
+  "zig": "0.17.1",
+  "target": "thumb-freestanding-eabi",
+  "optimization": "-Os",
+  "seed": 11,
+  "meaning": "relocatable ARM objects; not linked firmware or physical board measurements"
+}

@@ -1,7 +1,56 @@
 # SeedNet
 **Procedurally reconstructed neural weights for small devices**
 
-Research prototype (v0.2). SeedNet trains a much smaller parameter pool rather than storing every connection's weight, then regenerates weight assignments during C inference. This is a memory/compute tradeoff, not a way to recover arbitrary trained weights from a seed. A seed is an address/sign generator, not the learned knowledge.
+Research toolkit (v1.0). SeedNet trains a much smaller parameter pool rather than storing every connection's weight, then regenerates weight assignments during C inference. This is a memory/compute tradeoff, not a way to recover arbitrary trained weights from a seed. A seed is an address/sign generator, not the learned knowledge.
+
+## v1.0: concrete results and a runnable integer demo
+
+**Result:** replacing explicit weights with a deterministic learned parameter pool is viable for reducing stored model data. It does **not** generally beat conventional quantization or a smaller network in speed or total working memory. In the new independent Fashion-MNIST experiment, a hybrid model (procedural first layer, ordinary dense output) gives a useful data/accuracy tradeoff against carefully matched dense INT8 controls.
+
+| Dataset / model (all integer inference) | Model data | Mean accuracy | Host latency |
+|---|---:|---:|---:|
+| Digits dense128 | 10,028 B | 98.44% | 0.99 µs |
+| Digits dense22 | 1,760 B | 97.19% | 0.11 µs |
+| Digits dense40 | 3,164 B | 97.78% | 0.22 µs |
+| Digits SeedNet4, 1,280 pooled weights | 1,844 B | 97.63% | 14.80 µs |
+| Fashion dense8 | 1,724 B | 81.62% | 0.13 µs |
+| Fashion SeedNet4, 1,152 pooled weights | 1,716 B | 82.24% | 41.53 µs |
+| Fashion dense13 | 2,774 B | 82.93% | 0.29 µs |
+| Fashion dense16 | 3,404 B | 83.09% | 0.30 µs |
+| Fashion dense32 | 6,764 B | 84.07% | 0.49 µs |
+| Fashion dense128 | 26,924 B | 85.03% | 2.59 µs |
+| Fashion hybrid4, 1,024 pooled first-layer weights | 2,864 B | 83.84% | 45.18 µs |
+
+![Fashion-MNIST accuracy versus model data bytes](benchmarks/fashion_tradeoff.svg)
+
+- The Fashion hybrid reduces model data **89.36%** versus the dense128 architecture (1.19 percentage-point accuracy loss), and **57.66%** versus dense32 (0.23 point loss). It beats dense16 by 0.75 points while using 15.86% less model data. The near-matched dense13 uses 90 B less but scores 0.91 points lower. These are exploratory means of three seeds, not a significance claim.
+- Direct INT8 vs INT8 controls matter: the first fully pooled model at 1,716 B is only modestly more accurate than dense8 at 1,724 B. The hybrid needs substantially more arithmetic and temporary activation storage: 128 B vs 32 B for dense32. Host latency is about 92 times greater than dense32; these are x86 C timings, not board timings.
+- **ARM demonstration:** real Cortex-M4 Thumb machine code was linked and executed in Unicorn: all 2,630 sample-level predictions had exactly equal INT32 logits to the Python reference. For Fashion hybrid, linked kernel `.text` + `.rodata` is 3,088 B vs 6,934 B for dense32 (55.47% smaller). The first sample executed 354,739 instructions vs 40,171; kernel stack high-water 164 vs 60 B. This is a functional emulator, not a physical board or a cycle-accurate speed/energy measurement. Cross-compilation to Cortex-M0 also succeeded at object level.
+
+See the complete [v1.0 experiment report](benchmarks/validation.md), [raw integer results (digits)](benchmarks/integer_digits.csv), [Fashion-MNIST results](benchmarks/integer_fashion.csv), [ARM emulation results](benchmarks/arm_emulation.csv), and [ARM object footprint](benchmarks/integer_footprint.csv).
+
+### Run the actual classifier (no Python needed)
+
+```sh
+cc -std=c99 -O3 examples/integer_demo.c -o seednet-demo
+./seednet-demo
+```
+
+This runs a trained procedural digit classifier on the first ten fixed held-out images (not selected for correctness). The committed model classified 10/10 correctly and matched the integer reference. For the full generalization result use the 450-image benchmark above, not the ten-sample demo. The [Arduino integer sketch](examples/arduino_integer/) contains the same trained model and inputs; open its `.ino` file in the Arduino IDE for a 32-bit board (e.g. ESP32), flash it and open Serial Monitor at 115200 baud. It reports classifications, host parity and actual device timing; physical-board validation remains to be done.
+
+### Integer training/export API
+
+```python
+from seednet import Network, IntegerModel, export_integer
+net = Network([64, 128, 10], buckets=[1024, 256], terms=1, seed=11, block=4)
+net.train(x_train, y_train, epochs=80, batch=128, seed=11)
+model = IntegerModel(net, x_train[:2048]) # calibration: train only
+q = model.quantize_input(x_test)
+pred = model.predict_int(q).argmax(1)
+export_integer(model, "brain.h")
+```
+
+The C interface is `seednet_predict_int8(const int8_t *input, int32_t *output)`. Quantize inputs to symmetric `[-127,127]` using the input scale in the header; the returned logits share the output scale and can be compared directly by argmax. Hidden activations are INT8; accumulator and bias INT32; requantization uses a fixed Q24 multiplier and an INT64 intermediate. No FP operations or expanded weight matrices are used by the integer kernel. On AVR or other unusual memory architectures, port the placement/read of constants appropriately; no claim of AVR compatibility is made.
 
 ## How it works
 
@@ -75,7 +124,7 @@ See [all cases and SD](benchmarks/summary.md), [raw CSV](benchmarks/results.csv)
 
 For example, the standalone x86 object (seed 11, -Os) has 38,464 B of read-only data and 195 B of text for dense128 FP32, versus 3,152 B and 367 B for two-draw SeedNet FP32. For dense14 weight-INT8 it is 1,192 B and 199 B, versus 1,240 B and 403 B for two-draw SeedNet INT8. The compiler stack report is only a per-function estimate, not the total stack high-water mark.
 
-The scientific question is whether *procedural representation* yields a better accuracy/memory/compute Pareto frontier than quantization or a smaller dense model. Current data do not establish that. A next experiment is locality-aware/blockwise assignment and actual board measurements with fully integer quantized dense baselines, independent data sets and measured peak SRAM, flash, latency and energy. Do not equate pool size with number of independent connections.
+The scientific question is whether *procedural representation* yields a better accuracy/memory/compute Pareto frontier than quantization or a smaller dense model. Current data do not establish that. The subsequent v0.2 and v1.0 sections address locality-aware/blockwise assignment, integer dense baselines and an independent dataset; physical-board measurements remain open. Do not equate pool size with number of independent connections.
 
 ## v0.2: amortize the generator over a block
 
@@ -95,7 +144,7 @@ The [blockwise raw sweep](benchmarks/blockwise.csv) covers four sizes, two term 
 | 8 / 1 | 1,208 | 96.44% | 17.91 | 10.09 |
 | 16 / 1 | 1,208 | 95.78% | 17.85 | 10.51 |
 
-For FP32, 4/1 had 96.96% mean accuracy and an aligned median 9.75 µs, versus 46.71 µs for the original two-term model at the same 3,120 B and 96.96% accuracy. For weight-INT8 the 4/1 fast path improves over the original two-term result (51.23 to 10.87 µs, approximately 4.7×), while increasing the measured mean accuracy from 96.74% to 97.11%. It still trails small dense INT8 in latency and SRAM. These are native CPU observations, not proof of performance on a microcontroller or of statistical superiority. The comparison to dense INT8 above uses weight-only FP32 arithmetic; a fully integer dense kernel is a necessary next baseline. Independent data/task validation, linked flash and physical-board measurements remain open.
+For FP32, 4/1 had 96.96% mean accuracy and an aligned median 9.75 µs, versus 46.71 µs for the original two-term model at the same 3,120 B and 96.96% accuracy. For weight-INT8 the 4/1 fast path improves over the original two-term result (51.23 to 10.87 µs, approximately 4.7×), while increasing the measured mean accuracy from 96.74% to 97.11%. It still trails small dense INT8 in latency and SRAM. These are native CPU observations, not proof of performance on a microcontroller or of statistical superiority. The comparison to dense INT8 above uses weight-only FP32 arithmetic; v1.0 above adds fully integer dense controls, a new dataset and linked ARM kernel measurements. Physical-board measurements remain open.
 
 ## Related work and novelty
 
@@ -106,8 +155,8 @@ Weight sharing is established research, not a new invention. This implementation
 - Ha et al., [HyperNetworks](https://arxiv.org/abs/1609.09106), ICLR 2017, a related but distinct approach.
 
 ## Status / limitations
-- Reproducible research prototype; single small dataset, fixed holdout, three random seeds, not a production library.
-- Native C parity and host timings tested (six unit tests, including nonaligned and aligned block paths); no hardware board available, Arduino example not flashed; no energy or full firmware memory measurement.
+- Reproducible research toolkit; two datasets and three random seeds, not a production library.
+- Native C and integer parity tested, ARM Cortex-M4 machine code verified in functional emulation; no physical board available, Arduino example not flashed; no physical energy or full firmware memory measurement.
 - Uses 32-bit seeds and 32-bit float; check compiler/ABI, linker placement of constants in flash, and stack space (especially AVR) on your board.
 - It is not a language model, a general weight decompressor or a guarantee of savings; never apply results from this network directly to an LLM.
 

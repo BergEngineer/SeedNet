@@ -1,0 +1,4 @@
+# Optional tooling for ARM functional emulation; Zig executable may be installed separately.
+ziglang==0.17.1
+unicorn==2.1.4
+pyelftools==0.33
