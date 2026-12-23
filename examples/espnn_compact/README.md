@@ -8,6 +8,8 @@ The first physical ESP-NN benchmark established a small speed advantage for `fas
 
 For multiplier 14,136 and ReLU saturation at 127, the first saturated accumulator is 150,136. Clamping to [0,150136] makes the rounded product fit in unsigned 32 bits and yields exactly the same integer output for every signed 32-bit accumulator. The 64-bit original is not needed for this specific multiplier and boundary. All 15 profiles matched their reference logits on 192 windows; additionally the five new profiles matched the old fast profile on 4,096 random/extreme inputs (20,480 sample comparisons). The boundary check covers every accumulator through saturation, negative and positive integer limits.
 
+**Measured outcome:** Fast Pair32 U8 reaches 20.310 µs vs 23.495 µs for ESP-NN on ESP32-S3, with equal subset accuracy and 6,816 fewer complete application bytes. All 2,880 reference comparisons matched on-device. [Raw measurements and interpretation](../../benchmarks/espnn_compact_report.md).
+
 ## Generate and compile
 
 ```bash

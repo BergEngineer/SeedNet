@@ -43,7 +43,14 @@ We now compare the actual Arm CMSIS-NN 8.0.0 optimized fully-connected routines 
 
 ### Standalone flash footprint and compact SIMD follow-up
 
-With identical SDK, test data, runtime and single-model timing harness, the original fast SIMD winner compiles to a 332,176-byte application versus 337,600 bytes for ESP-NN dense32 (5,424 bytes smaller, counting code). A new exact LUT32 variant compiles to 330,480 bytes; the five compact variants have passed 2,880 fixed-window host checks and 20,480 randomized/extreme comparisons. Physical timing of the new variants is pending. [Footprint report](benchmarks/espnn_compact_footprint.md) · [Compact benchmark](examples/espnn_compact/README.md).
+| Profile | Model data | Physical latency | Complete single-model app |
+|---|---:|---:|---:|
+| ESP-NN optimized dense32 | 6,496 B | 23.495 µs | 337,600 B |
+| SeedNet fast SIMD | 1,828 B | 22.042 µs | 332,176 B |
+| SeedNet fast LUT32 | 2,084 B | 23.314 µs | 330,480 B |
+| **SeedNet fast Pair32 U8** | **2,084 B** | **20.310 µs** | **330,784 B** |
+
+**Pair32 U8: 13.56% less latency, 67.92% less model data and 6,816 fewer bytes in the complete single-model app** versus ESP-NN, at equal 82.81% accuracy on the fixed 192-window subset. All fifteen profiles passed 2,880/2,880 physical reference comparisons. The new path uses canonical paired tile sums and exact 32-bit requantization; it reduces the previous fast SIMD prediction symbol from 2,756 to 627 bytes. Model-data savings do not equal SRAM savings. Single board, seed and task; further independent runs and full-set INT8 evaluation are needed. [Physical compact report](benchmarks/espnn_compact_report.md) · [Footprint report](benchmarks/espnn_compact_footprint.md) · [Reproduce](examples/espnn_compact/README.md).
 
 ### Run the physical ESP32 benchmark
 

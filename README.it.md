@@ -16,6 +16,10 @@ Per il benchmark fisico su ESP32, esegui `python3 tools/run_esp32.py` e segui le
 
 Sul vero ESP32-S3 a 240 MHz, il profilo SeedNet fast SIMD impiega **22,029 µs** contro **23,497 µs** del kernel ottimizzato ESP-NN 1.6.0, con 1.828 B contro 6.496 B di dati del modello e identica accuratezza sul sottoinsieme (159/192, 82,81%). Riduzione dei dati del modello: **71,86%**; della latenza: **6,25%**. Tutti i 1.920 confronti numerici sono esatti sulla scheda. La specializzazione delle rotte aumenta il codice eseguibile; i byte dei parametri non rappresentano l'intero firmware. È un singolo test, non una dimostrazione di superiorità universale. [Report e CSV](benchmarks/espnn_esp32s3_report.md) · [Riproduzione passo per passo](examples/espnn_benchmark/README.md).
 
+## Variante compatta Pair32 U8: risultato fisico migliorato
+
+Il nuovo kernel impiega 20,310 µs contro 23,495 µs di ESP-NN, con uguale accuratezza sul sottoinsieme (159/192). Riduce la latenza del **13,56%**, i dati del modello del **67,92%** e il firmware singolo di 6.816 byte (330.784 B contro 337.600 B). Tutti i 2.880 confronti sono esatti sulla scheda. [Report e riproduzione](benchmarks/espnn_compact_report.md). Il risparmio di parametri non equivale a risparmio di SRAM, e il risultato riguarda un singolo benchmark e una scheda.
+
 ## Novità v1.3: sensori reali e riduzione della SRAM
 
 Su UCI HAR (attività riconosciute da accelerometro/giroscopio, test su persone separate da quelle di addestramento), il profilo ibrido raggiunge 84,45% medio con 1.568 B di parametri e 15.381 istruzioni ARM emulate. Il denso INT8 ottimizzato raggiunge 84,30%, 6.492 B e 18.039 istruzioni: **75,85% meno parametri e 14,73% meno istruzioni** con SeedNet, ma stack 112 B invece di 68 B. La nuova fusione di livelli evita di materializzare tutta l'attivazione nascosta. Questi numeri ARM sono emulati; non dimostrano superiorità universale né consumi energetici.
