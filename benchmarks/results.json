@@ -1,0 +1,16 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "epochs": 80,
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "train": 1347,
+  "test": 450,
+  "split_seed": 42
+}
