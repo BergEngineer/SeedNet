@@ -61,7 +61,7 @@ y[j]   = bias[j] + sum_k W[j,k] * x[k]
 ```
 The indices and signs are generated in deterministic row-major order by unsigned 32-bit xorshift, with a different nonzero seed per layer. A power-of-two pool size allows a mask instead of modulo. Each connection uses either one or two independently generated draws with replacement (not independent learned weights). Repeated addresses share gradients during training. Biases remain independent. ReLU is used in each hidden layer; the final layer returns logits.
 
-Python caches the generated index/sign maps and materializes matrices during training for speed. The C99 exporter instead walks the generator during inference: **no expanded weight matrix, index table, malloc, or ML library**. Only constant parameter pools, biases, optional scales, small scalar state and hidden activations. It supports symmetric signed 8-bit **weight-only** post-training quantization (FP32 bias, activations and arithmetic). It does not claim integer-only inference.
+Python caches the generated index/sign maps and materializes matrices during training for speed. The C99 exporter instead walks the generator during inference: **no expanded weight matrix, index table, malloc, or ML library**. Only constant parameter pools, biases, optional scales, small scalar state and hidden activations. The original `export()` supports weight-only INT8 quantization (FP32 bias, activations and arithmetic); the v1.0 `export_integer()` above provides integer-only inference.
 
 ## Quick start
 
@@ -80,7 +80,7 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.fastblocks
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.export_example
 ```
 
-All benchmarks use the bundled scikit-learn digits dataset; no network needed after dependencies are installed. Run time depends on CPU. The CSVs and environment metadata are committed; a rerun overwrites the corresponding output. For a first fast check, use `python -m unittest discover -v`.
+These legacy v0.1–v0.2 benchmarks use the bundled scikit-learn digits dataset; no network needed after dependencies are installed. For v1.0 integer and Fashion-MNIST benchmarks, follow the validation report. Run time depends on CPU. The CSVs and environment metadata are committed; a rerun overwrites the corresponding output. For a first fast check, use `python -m unittest discover -v`.
 
 ### Train and export from your own data
 ```python
@@ -157,7 +157,7 @@ Weight sharing is established research, not a new invention. This implementation
 ## Status / limitations
 - Reproducible research toolkit; two datasets and three random seeds, not a production library.
 - Native C and integer parity tested, ARM Cortex-M4 machine code verified in functional emulation; no physical board available, Arduino example not flashed; no physical energy or full firmware memory measurement.
-- Uses 32-bit seeds and 32-bit float; check compiler/ABI, linker placement of constants in flash, and stack space (especially AVR) on your board.
+- Uses 32-bit seeds and, for the legacy float export only, 32-bit float; check compiler/ABI, linker placement of constants in flash, and stack space (especially AVR) on your board.
 - It is not a language model, a general weight decompressor or a guarantee of savings; never apply results from this network directly to an LLM.
 
 MIT licensed. Contributions and experiments welcome.
