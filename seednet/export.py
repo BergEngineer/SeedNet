@@ -3,6 +3,8 @@ from pathlib import Path
 from .core import quantize
 def literal(x):return format(float(x),'.9e')+'f'
 def export(network,path,quant=False,branchless=False,fast_blocks=False):
+    if any(getattr(l,'tile',False) for l in network.layers):
+        raise ValueError('tile models require export_integer')
     lines=['/* SeedNet: generated model, C99; input/output must not alias. */','#ifndef SEEDNET_MODEL_H','#define SEEDNET_MODEL_H','#include <stdint.h>',
            'static inline uint32_t sn_next(uint32_t *s) { uint32_t v=*s; v^=v<<13; v^=v>>17; v^=v<<5; return *s=v; }']
     total=0; scratch=sum(l.no for l in network.layers[:-1])*4

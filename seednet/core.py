@@ -25,13 +25,40 @@ def mapping(n, buckets, seed, terms=1, block=1):
             signs[k,i]=-1 if (r>>(31-offset))&1 else 1
     return ids, signs
 
+def tile_mapping(ni, no, buckets, seed, terms=1, block=4):
+    """Signed aligned tiles; counter hash gives random-access addressing.
+
+    Handle a short final tile without padding the feature vector. The hash index
+    is row-major tile index (and term); byte addresses never wrap within a tile.
+    """
+    if block not in (2,4,8,16,32) or buckets < block or buckets & (buckets-1):
+        raise ValueError("tile block must be power-of-two and divide pool")
+    if seed < 1 or seed > 0xffffffff or terms not in (1,2):
+        raise ValueError("nonzero uint32 seed and 1 or 2 terms required")
+    blocks=(ni+block-1)//block
+    ids=np.empty((terms,no*ni),dtype=np.intp)
+    signs=np.empty((terms,no*ni),dtype=np.float32)
+    for j in range(no):
+        for k in range(blocks):
+            width=min(block,ni-k*block)
+            offset=j*ni+k*block
+            for t in range(terms):
+                index=(j*blocks+k)*terms+t
+                r=(seed ^ (((index+1)*0x9e3779b9)&0xffffffff))
+                r ^= r>>16; r=(r*0x7feb352d)&0xffffffff; r^=r>>15
+                base=(r & (buckets//block-1))*block
+                ids[t,offset:offset+width]=base+np.arange(width)
+                signs[t,offset:offset+width]=-1 if r>>31 else 1
+    return ids, signs
+
 class Layer:
-    def __init__(self, ni, no, rng, buckets=None, seed=1, terms=1, block=1):
+    def __init__(self, ni, no, rng, buckets=None, seed=1, terms=1, block=1, tile=False):
         self.ni,self.no,self.buckets,self.seed,self.terms,self.block=ni,no,buckets,seed,terms,block
+        self.tile=bool(tile and buckets is not None)
         n=ni*no if buckets is None else buckets
         self.p=(rng.standard_normal(n)*np.sqrt(2/ni/(terms if buckets else 1))).astype(np.float32)
         self.b=np.zeros(no,np.float32)
-        self.ids,self.signs=mapping(ni*no,buckets,seed,terms,block) if buckets else (None,None)
+        self.ids,self.signs=(tile_mapping(ni,no,buckets,seed,terms,block) if self.tile else mapping(ni*no,buckets,seed,terms,block)) if buckets else (None,None)
     def weights(self,p=None):
         p=self.p if p is None else p
         w=p if self.ids is None else np.sum(p[self.ids]*self.signs,axis=0)
@@ -42,11 +69,11 @@ class Layer:
         return sum(np.bincount(i,weights=s*g,minlength=self.buckets) for i,s in zip(self.ids,self.signs)).astype(np.float32)
 
 class Network:
-    def __init__(self,dims,buckets=None,terms=1,seed=1,block=1):
+    def __init__(self,dims,buckets=None,terms=1,seed=1,block=1,tile=False):
         rng=np.random.default_rng(seed)
         if len(dims)<2 or min(dims)<1:raise ValueError("invalid dimensions")
         if buckets is not None and len(buckets)!=len(dims)-1:raise ValueError("one bucket count per layer")
-        self.layers=[Layer(a,b,rng,None if buckets is None else buckets[i], int(rng.integers(1,2**32,dtype=np.uint64)),terms if buckets else 1,block if buckets else 1) for i,(a,b) in enumerate(zip(dims,dims[1:]))]
+        self.layers=[Layer(a,b,rng,None if buckets is None else buckets[i], int(rng.integers(1,2**32,dtype=np.uint64)),terms if buckets else 1,block if buckets else 1,tile) for i,(a,b) in enumerate(zip(dims,dims[1:]))]
     def predict(self,x,quant=False):
         for i,l in enumerate(self.layers):
             p=l.p

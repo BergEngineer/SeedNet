@@ -1,7 +1,33 @@
 # SeedNet
 **Procedurally reconstructed neural weights for small devices**
 
-Research toolkit (v1.0). SeedNet trains a much smaller parameter pool rather than storing every connection's weight, then regenerates weight assignments during C inference. This is a memory/compute tradeoff, not a way to recover arbitrary trained weights from a seed. A seed is an address/sign generator, not the learned knowledge.
+Research toolkit (v1.1). SeedNet trains a much smaller parameter pool rather than storing every connection's weight, then regenerates weight assignments during C inference. This is a memory/compute tradeoff, not a way to recover arbitrary trained weights from a seed. A seed is an address/sign generator, not the learned knowledge.
+
+## v1.1: faster inference with signed tiles and Cortex-M DSP
+
+SeedNet now supports a counter-hashed dictionary of signed, aligned weight tiles. Instead of regenerating a sign per weight, it selects a contiguous tile, calculates a dot product, then applies one sign. An optional cache reuses dot products across output neurons. An optional Cortex-M DSP path uses paired signed multiply-accumulates, with a portable fallback on other devices.
+
+**Fashion-MNIST (32-wide hybrid): 2,864 B of model data, 83.84% mean accuracy, unchanged at two decimals from v1.0.** In Cortex-M4 functional emulation, first-input instructions:
+
+| Kernel | Instructions | Stack high-water |
+|---|---:|---:|
+| SeedNet v1.0 | 354,739 | 164 B |
+| v1.1 direct DSP | 116,101 | 176 B |
+| v1.1 cached DSP | 43,908 | 820 B |
+| Dense32 INT8 v1.0 control | 40,171 | 60 B |
+
+Native x86 portable C latency drops from 45.13 µs to 4.42 µs direct and 2.01 µs cached (10.2× / 22.5× in these host observations). The direct DSP variant executes 3.06× fewer instructions than v1.0, with only 12 B more observed kernel stack. Cached DSP achieves 8.08× fewer instructions, approaching the ordinary dense32 control while retaining 57.66% less stored model data and 52.64% smaller linked kernel code+constants. The extra stack is a genuine tradeoff. This is not a physical-board latency or energy claim. All 7,766 sample-level ARM comparisons were exact. The new tile16 Digits model also reaches 97.78% mean accuracy, with 1,844 B of parameters and 2.97× fewer instructions in direct DSP than v1.0.
+
+**[Full v1.1 report, implementation and reproduction](benchmarks/tile_report.md)** · [ARM measurements](benchmarks/tile_arm_v11.csv) · [Digits](benchmarks/tile_digits_v11.csv) · [Fashion](benchmarks/tile_fashion_v11.csv)
+
+Try the new classifier:
+
+```sh
+cc -std=c99 -O3 examples/tile_demo.c -o tile-demo
+./tile-demo
+```
+
+The [new Arduino sketch](examples/arduino_tiles/) uses the trained tile16 model and automatically selects the ARM DSP path when supported. On ESP32 or other platforms it uses the portable integer fallback. Use `Network(..., block=16, tile=True)` and `export_integer(model, "brain.h", arm_dsp=True)`; add `tile_cache=True` for the extra-SRAM mode. See the report for the exact API and limitations.
 
 ## v1.0: concrete results and a runnable integer demo
 

@@ -79,18 +79,39 @@ class IntegerModel:
         return sum(l.source.no for l in self.layers[:-1])
 
 
-def export_integer(model, path, branchless=False):
+def export_integer(model, path, branchless=False, *, tile_cache=False, unroll=False, arm_dsp=False, tile_specialized=False):
     """Export portable C99. Caller must supply quantized [-127,127] input."""
     lines = ['/* SeedNet integer inference; input/output must not alias. */',
              '#ifndef SEEDNET_INTEGER_H', '#define SEEDNET_INTEGER_H', '#include <stdint.h>',
              'static inline uint32_t sni_next(uint32_t *s) { uint32_t v=*s; v^=v<<13; v^=v>>17; v^=v<<5; return *s=v; }',
+             'static inline uint32_t sni_hash(uint32_t seed,uint32_t index) { uint32_t r=seed ^ ((index+1u)*UINT32_C(0x9e3779b9)); r^=r>>16; r*=UINT32_C(0x7feb352d); return r^(r>>15); }',
              'static inline int8_t sni_relu(int32_t x, int32_t m) { if(x<=0) return 0; int64_t q=((int64_t)x*m+INT64_C(8388608))>>24; return q>127?127:(int8_t)q; }',
              f'#define SEEDNET_INPUTS {model.layers[0].source.ni}',
              f'#define SEEDNET_OUTPUTS {model.layers[-1].source.no}',
              f'#define SEEDNET_MODEL_DATA_BYTES {model.data_bytes}',
              f'#define SEEDNET_ACTIVATION_BYTES {model.activation_bytes}',
+             f'#define SEEDNET_TILE_SCRATCH_BYTES {max((4*(q.source.no+q.source.buckets//q.source.block) for q in model.layers if tile_cache and getattr(q.source,"tile",False)),default=0)}',
              f'#define SEEDNET_INPUT_SCALE {model.input_scale:.17g}',
              f'#define SEEDNET_OUTPUT_SCALE {model.output_scale:.17g}']
+    if arm_dsp:
+        lines += ['#if defined(__ARM_FEATURE_DSP) && defined(__ARMEL__) && (defined(__GNUC__) || defined(__clang__))',
+                  '/* Cortex-M DSP: sign-extend alternating bytes to halfwords, then dual MAC. */',
+                  'static inline int32_t sni_mac4(int32_t d,const int8_t *p,const int8_t *x) {',
+                  '  uint32_t w,v,w0,w1,v0,v1; __builtin_memcpy(&w,p,4); __builtin_memcpy(&v,x,4);',
+                  '  __asm__ ("sxtb16 %0, %1" : "=r"(w0) : "r"(w));',
+                  '  __asm__ ("sxtb16 %0, %1, ror #8" : "=r"(w1) : "r"(w));',
+                  '  __asm__ ("sxtb16 %0, %1" : "=r"(v0) : "r"(v));',
+                  '  __asm__ ("sxtb16 %0, %1, ror #8" : "=r"(v1) : "r"(v));',
+                  '  __asm__ ("smlad %0, %1, %2, %3" : "=r"(d) : "r"(w0),"r"(v0),"r"(d));',
+                  '  __asm__ ("smlad %0, %1, %2, %3" : "=r"(d) : "r"(w1),"r"(v1),"r"(d)); return d; }',
+                  '#endif']
+    for B in sorted({q.source.block for q in model.layers if getattr(q.source,'tile',False)}):
+        lines += [f'static inline int32_t sni_dot{B}(const int8_t *p,const int8_t *x) {{ int32_t d=0;']
+        if arm_dsp and B>=4:
+            lines += ['#if defined(__ARM_FEATURE_DSP) && defined(__ARMEL__) && (defined(__GNUC__) || defined(__clang__))',f'  for(unsigned a=0;a<{B};a+=4)d=sni_mac4(d,p+a,x+a);','#else']
+        lines += [f'  for(unsigned a=0;a<{B};++a)d+=(int32_t)p[a]*x[a];']
+        if arm_dsp and B>=4:lines += ['#endif']
+        lines += ['  return d; }']
     for i, q in enumerate(model.layers):
         lines += [f'static const int8_t sni_p{i}[] = {{{",".join(map(str,q.weights))}}};',
                   f'static const int32_t sni_b{i}[] = {{{",".join(map(str,q.bias))}}};']
@@ -98,6 +119,27 @@ def export_integer(model, path, branchless=False):
     for i,q in enumerate(model.layers):
         l=q.source; inp='input' if i==0 else f'h{i-1}'; out='output' if q.multiplier is None else f'h{i}'
         if out!='output': lines += [f'  int8_t {out}[{l.no}];']
+        if getattr(l,'tile',False):
+            B=l.block; N=(l.ni+B-1)//B; C=l.buckets//B
+            out_expr='acc;' if q.multiplier is None else f'sni_relu(acc,INT32_C({q.multiplier}));'
+            if tile_cache:
+                lines += ['  {',f'  int32_t accum[{l.no}], dots[{C}];',f'  for (unsigned j=0;j<{l.no};++j) accum[j]=sni_b{i}[j];',
+                          f'  for (unsigned k=0;k<{N};++k) {{',f'    unsigned width=({l.ni}-k*{B}<{B})?{l.ni}-k*{B}:{B};',
+                          f'    for (unsigned t=0;t<{C};++t) {{ int32_t dot=0;',
+                          (f'      if(width=={B}) dot=sni_dot{B}(sni_p{i}+t*{B},{inp}+k*{B}); else for (unsigned a=0;a<width;++a) dot+=(int32_t)sni_p{i}[t*{B}+a]*{inp}[k*{B}+a];' if tile_specialized or arm_dsp else f'      for (unsigned a=0;a<width;++a) dot+=(int32_t)sni_p{i}[t*{B}+a]*{inp}[k*{B}+a];'),
+                          '      dots[t]=dot; }',f'    for (unsigned j=0;j<{l.no};++j) {{']
+                for t in range(l.terms):
+                    lines += [f'      {{ uint32_t r=sni_hash(UINT32_C({l.seed}),((uint32_t)j*{N}+k)*{l.terms}+{t}); int32_t dot=dots[r&{C-1}u]; accum[j]+=(r>>31)?-dot:dot; }}']
+                lines += ['    }','  }',f'  for (unsigned j=0;j<{l.no};++j) {{ int32_t acc=accum[j]; {out}[j]={out_expr} }}','  }']
+            else:
+                lines += [f'  for(unsigned j=0;j<{l.no};++j) {{ int32_t acc=sni_b{i}[j];',f'    for(unsigned k=0;k<{N};++k) {{',f'      unsigned width=({l.ni}-k*{B}<{B})?{l.ni}-k*{B}:{B};']
+                for t in range(l.terms):
+                    lines += [f'      {{ uint32_t r=sni_hash(UINT32_C({l.seed}),((uint32_t)j*{N}+k)*{l.terms}+{t});',
+                              f'        const int8_t *p=sni_p{i}+(r&{C-1}u)*{B}; const int8_t *x={inp}+k*{B}; int32_t dot=0;',
+                              (f'        if(width=={B}) dot=sni_dot{B}(p,x); else for(unsigned a=0;a<width;++a) dot+=(int32_t)p[a]*x[a];' if tile_specialized or arm_dsp else '        for(unsigned a=0;a<width;++a) dot+=(int32_t)p[a]*x[a];'),
+                              '        acc+=(r>>31)?-dot:dot; }']
+                lines += ['    }',f'    {out}[j]={out_expr}','  }']
+            continue
         if l.buckets: lines += [f'  uint32_t s{i} = UINT32_C({l.seed});']
         aligned = l.buckets and l.ni % l.block == 0
         if l.buckets and not aligned:
@@ -106,6 +148,14 @@ def export_integer(model, path, branchless=False):
         if aligned:
             lines += [f'    for (unsigned k=0;k<{l.ni};k+={l.block}) {{']
             for t in range(l.terms): lines += [f'      uint32_t r{t}=sni_next(&s{i});']
+            if unroll and l.block in (2,4,8,16):
+                for a in range(l.block):
+                    lines += ['      { int32_t w=0;']
+                    for t in range(l.terms):
+                        lines += [f'        {{ int32_t z=sni_p{i}[(r{t}+{a}u)&{l.buckets-1}u]; int32_t sign=(int32_t)((r{t}>>{31-a})&1u); w+=z-2*sign*z; }}']
+                    lines += [f'        acc+=w*(int32_t){inp}[k+{a}]; }}']
+                lines += ['    }',f'    {out}[j]='+('acc;' if q.multiplier is None else f'sni_relu(acc,INT32_C({q.multiplier}));'),'  }']
+                continue
             lines += [f'      for (unsigned lane=0;lane<{l.block};++lane) {{','        int32_t w=0;']
             for t in range(l.terms):
                 bit=f'((r{t}>>(31-lane))&1u)'

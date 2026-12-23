@@ -11,3 +11,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -v
       - run: cc -std=c99 -O3 examples/integer_demo.c -o /tmp/seednet-demo && /tmp/seednet-demo
+      - run: cc -std=c99 -O3 examples/tile_demo.c -o /tmp/seednet-tile-demo && /tmp/seednet-tile-demo

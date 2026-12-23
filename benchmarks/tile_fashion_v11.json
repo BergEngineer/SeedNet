@@ -1,0 +1,15 @@
+{
+  "dataset": "fashion",
+  "train": 12000,
+  "test": 10000,
+  "epochs": 20,
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "protocol": "same train/calibration/test split as v1.0; C exact integer parity for every case"
+}

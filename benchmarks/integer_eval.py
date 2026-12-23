@@ -33,8 +33,8 @@ def fashion(cache, train_size):
     if train_size<len(xtr):xtr,_,ytr,_=train_test_split(xtr,ytr,train_size=train_size,random_state=42,stratify=ytr)
     return xtr,xte,ytr,yte
 
-def native_integer(model,x,folder,branchless=True):
-    folder=Path(folder); size,scratch=export_integer(model,folder/'model.h',branchless=branchless)
+def native_integer(model,x,folder,branchless=True,**options):
+    folder=Path(folder); size,scratch=export_integer(model,folder/'model.h',branchless=branchless,**options)
     (folder/'runner.c').write_text('''#include "model.h"
 #include <time.h>
 void predict(const int8_t*x,int32_t*y){seednet_predict_int8(x,y);}
