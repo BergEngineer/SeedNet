@@ -1,0 +1,12 @@
+{
+  "dataset": "UCI HAR, official subject-disjoint split, train 40+8 epochs",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "cmsis_version": "8.0.0",
+  "cmsis_sha256": "e6963ee017e12b091bb3896b44e4866140d83d78c11cf7af7f469ddb551a4746",
+  "compiler": "0.17.1",
+  "meaning": "full native exact INT8 output parity; first 256 fixed ARM inputs exact, first-input instructions/kernel stack; linked kernel only, not hardware timing; +4 bytes for final requant multiplier"
+}

@@ -12,6 +12,20 @@ python3 tools/run_esp32.py
 
 The script uses Arduino CLI if installed, otherwise downloads a pinned official Linux binary into `~/.cache/seednet-esp32` (verified SHA-256). Reuses a detected Arduino ESP32 core installation or installs the pinned Espressif 3.3.5 core in the cache (large download, may take minutes). It lists USB serial devices, detects the chip with bundled esptool and chooses its generic board FQBN, compiles, asks for a typed YES before **replacing the existing application**, uploads and automatically captures serial output. It does not erase the entire flash chip, use sudo, or modify other firmware intentionally. Back up any existing sketch or important data before uploading; flash settings/bootloader may be updated by Arduino upload.
 
+### Troubleshooting download timeouts
+
+The isolated Arduino CLI config now sets `network.connection_timeout: 1200s` and retries a failed installation once, preserving cached downloads. If a previous install stopped with `context deadline exceeded`, update the repository and rerun. Alternatively:
+
+```bash
+CLI="$HOME/.cache/seednet-esp32/bin/arduino-cli"
+CFG="$HOME/.cache/seednet-esp32/arduino-cli.yaml"
+"$CLI" --config-file "$CFG" config set network.connection_timeout 1200s
+"$CLI" --config-file "$CFG" core install esp32:esp32@3.3.5
+python3 tools/run_esp32.py
+```
+
+Five generic board configurations (classic ESP32, S3 and C3 each with native USB or UART) have been compiled with core 3.3.5; successful compilation does not establish physical-device results. The separate offline bundle can be used without Arduino CLI or the core installer, through `tools/flash_prebuilt.py` in the bundle; the utility requires the corresponding firmware manifest, binary segments and esptool, not included in the Git source tree. No flash is written if an unsupported chip is detected.
+
 Useful explicit options:
 
 ```bash

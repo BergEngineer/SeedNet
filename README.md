@@ -6,7 +6,21 @@
 
 SeedNet is an MIT-licensed research toolkit for compact neural classifiers. Instead of storing an independent parameter for every connection, it trains a dictionary of shared weight tiles and generates their placement and sign from a seed. The C inference engine uses integer arithmetic and reconstructs or reuses tile dot products without allocating an expanded weight matrix. It can trade extra computation or SRAM for much smaller model storage. **The seed does not encode arbitrary trained weights**; the learned dictionary is still required.
 
-## Physical ESP32 benchmark
+## v1.4 validation: official CMSIS-NN comparison and physical ESP32 benchmark
+
+We now compare the actual Arm CMSIS-NN 8.0.0 optimized fully-connected routines on the same UCI HAR subject-disjoint split, using equal training budgets and final INT8 logits for both methods. With `-Os`, the three-seed median first-input Cortex-M4 instruction count and max observed kernel stack are:
+
+| | CMSIS-NN dense32 INT8 | SeedNet fast INT8 |
+|---|---:|---:|
+| Stored model data | 6,496 B | 1,828 B |
+| Accuracy (mean) | 84.59% | 84.90% |
+| ARM instructions | 14,402 | 12,211 |
+| Observed kernel stack | 284 B | 156 B |
+| Linked code + constants | 8,174 B | 2,564 B |
+
+**71.86% less stored data, 15.21% fewer emulated instructions, 45.07% less observed stack for this matched control and compiler configuration.** Results remain favorable to the fast profile at `-O3`; the balanced packed profile has a different tradeoff. This is functional ARM emulation, not physical cycles or energy; no claim of general superiority. [Official CMSIS-NN comparison: exact setup and raw results](benchmarks/cmsis_report.md).
+
+### Run the physical ESP32 benchmark
 
 Run `python3 tools/run_esp32.py` on Ubuntu/Linux with the board connected. The script compiles and (after your explicit confirmation) uploads a seven-model benchmark, checks exact reference logits and captures real device timing to CSV. [Full instructions and scope](examples/esp32_benchmark/README.md). No physical-board results have been recorded yet.
 

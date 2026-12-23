@@ -111,11 +111,16 @@ def main():
  cli=get_cli(a.cache)
  # Reuse an existing Arduino ESP32 platform if available. Otherwise isolate the install.
  standard=Path.home()/'.arduino15';installed=standard/'packages/esp32/hardware/esp32';reuse=installed.is_dir() and any(installed.iterdir())
- data=standard if reuse else a.cache/'data';cfg=a.cache/'arduino-cli.yaml';cfg.write_text(json.dumps({'board_manager':{'additional_urls':[INDEX]},'directories':{'data':str(data),'downloads':str(a.cache/'downloads'),'user':str(a.cache/'sketchbook')}}))
+ data=standard if reuse else a.cache/'data';cfg=a.cache/'arduino-cli.yaml';cfg.write_text(json.dumps({'board_manager':{'additional_urls':[INDEX]},'network':{'connection_timeout':'1200s'},'directories':{'data':str(data),'downloads':str(a.cache/'downloads'),'user':str(a.cache/'sketchbook')}}))
  prefix=[cli,'--config-file',cfg]
  if not reuse and not ((data/'packages/esp32/hardware/esp32'/CORE_VERSION).is_dir()):
   print('Installing pinned Espressif Arduino core (large tools; may take several minutes)...',flush=True)
-  run(prefix+['core','update-index']);run(prefix+['core','install',f'esp32:esp32@{CORE_VERSION}'])
+  run(prefix+['core','update-index'])
+  install=prefix+['core','install',f'esp32:esp32@{CORE_VERSION}']
+  try:run(install)
+  except subprocess.CalledProcessError:
+   print('Core install failed; retrying with the existing download cache...',flush=True)
+   run(install)
  port=choose_port(a.port) if not a.compile_only else None
  if port and not os.access(port,os.R_OK|os.W_OK):raise RuntimeError(f'No read/write permission on {port}. On Ubuntu you may need membership of dialout, then log out/in. No sudo is performed by this script.')
  fqbn=a.fqbn or (detect_board(data,port) if port else 'esp32:esp32:esp32');folder.mkdir(parents=True,exist_ok=True)

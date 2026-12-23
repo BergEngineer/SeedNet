@@ -6,6 +6,12 @@ SeedNet è un progetto sperimentale open source per modelli neurali di piccole d
 
 Il modello ibrido 4/8 bit ha ottenuto l'84,03% medio su Fashion-MNIST con 2.352 B di dati del modello, contro 84,07% e 6.764 B della rete densa INT8. Non è universalmente più veloce: i confronti includono reti dense INT4 riaddestrate e kernel ARM DSP. Il profilo veloce affine128 a due termini, dopo lo stesso riaddestramento del controllo denso INT8, usa 2.864 B e 16.971 istruzioni ARM emulate contro 6.764 B e 18.811: 57,7% meno dati, 9,8% meno istruzioni (84,13% contro 84,59% di accuratezza; stack 724 B anziché 68 B). Il report distingue dati del modello, codice compilato, stack, istruzioni emulate e tempo fisico (quest'ultimo non ancora misurato su una scheda).
 
+## Novità v1.4: confronto con CMSIS-NN ufficiale
+
+Sul test UCI HAR con soggetti separati, tre seed e logit INT8 finali, SeedNet fast usa 1.828 B e raggiunge 84,90% di accuratezza media. Il controllo denso INT8 usa le funzioni ottimizzate di Arm CMSIS-NN 8.0.0: 6.496 B, 84,59%. Con compilazione Cortex-M4 `-Os`, SeedNet riduce i dati del modello del 71,86%, le istruzioni emulate del 15,21% e lo stack osservato del 45,07%. Non sono misure di tempo o energia sulla scheda. [Protocollo, limiti, risultati grezzi e riproduzione](benchmarks/cmsis_report.md).
+
+Per il benchmark fisico su ESP32, esegui `python3 tools/run_esp32.py` e segui le [istruzioni di caricamento e acquisizione](examples/esp32_benchmark/README.md). Il firmware è stato compilato per ESP32, ESP32-S3 e ESP32-C3; i risultati fisici sono ancora da misurare.
+
 ## Novità v1.3: sensori reali e riduzione della SRAM
 
 Su UCI HAR (attività riconosciute da accelerometro/giroscopio, test su persone separate da quelle di addestramento), il profilo ibrido raggiunge 84,45% medio con 1.568 B di parametri e 15.381 istruzioni ARM emulate. Il denso INT8 ottimizzato raggiunge 84,30%, 6.492 B e 18.039 istruzioni: **75,85% meno parametri e 14,73% meno istruzioni** con SeedNet, ma stack 112 B invece di 68 B. La nuova fusione di livelli evita di materializzare tutta l'attivazione nascosta. Non si può ancora dichiarare superiorità universale o tempo/energia reali senza misure su scheda fisica.
