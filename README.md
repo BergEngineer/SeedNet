@@ -20,9 +20,20 @@ We now compare the actual Arm CMSIS-NN 8.0.0 optimized fully-connected routines 
 
 **71.86% less stored data, 15.21% fewer emulated instructions, 45.07% less observed stack for this matched control and compiler configuration.** Results remain favorable to the fast profile at `-O3`; the balanced packed profile has a different tradeoff. This is functional ARM emulation, not physical cycles or energy; no claim of general superiority. [Official CMSIS-NN comparison: exact setup and raw results](benchmarks/cmsis_report.md).
 
+### Physical result: ESP32-S3 at 240 MHz
+
+| Model | Stored model data | Board accuracy (192 windows) | Median latency |
+|---|---:|---:|---:|
+| Dense32 INT8 | 6,492 B | 81.77% | 277.141 µs |
+| Dense17 INT4 | 1,779 B | 81.25% | 205.532 µs |
+| SeedNet balanced | 1,568 B | 84.38% | 165.821 µs |
+| SeedNet tiny INT4 | 1,184 B | 83.33% | 122.383 µs |
+
+**Tiny: 81.76% less model data and 2.26× faster on actual hardware** than our portable dense32 INT8 baseline. All 1,344 sample-level reference comparisons matched exactly. Balanced achieves comparable full-holdout accuracy (83.75% vs 83.64% for dense32); tiny trades 1.46 percentage points on the full host holdout for reduced storage and latency. Single board, seed and run; not a comparison against ESP-NN. [Physical benchmark report and raw data](benchmarks/esp32s3_report.md).
+
 ### Run the physical ESP32 benchmark
 
-Run `python3 tools/run_esp32.py` on Ubuntu/Linux with the board connected. The script compiles and (after your explicit confirmation) uploads a seven-model benchmark, checks exact reference logits and captures real device timing to CSV. [Full instructions and scope](examples/esp32_benchmark/README.md). No physical-board results have been recorded yet.
+Run `python3 tools/run_esp32.py` on Ubuntu/Linux with the board connected. The script compiles and (after your explicit confirmation) uploads a seven-model benchmark, checks exact reference logits and captures real device timing to CSV. [Full instructions and scope](examples/esp32_benchmark/README.md).
 
 ## v1.3: an exact SRAM-aware scheduler, and a real sensor task
 
