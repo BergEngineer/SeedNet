@@ -2,7 +2,7 @@
 
 **Smaller neural models through procedural weight sharing.** An open-source research toolkit for resource-constrained integer inference, with NumPy training and dependency-free C99 model export.
 
-[Quick start](#quick-start) · [Results](#measured-results) · [How it works](#how-it-works) · [Documentation](#documentation) · [Italiano](README.it.md)
+[Quick start](#quick-start) · [Interactive notebook](https://colab.research.google.com/github/BergEngineer/SeedNet/blob/main/examples/SeedNet_quickstart.ipynb) · [Results](#measured-results) · [How it works](#how-it-works) · [Documentation](#documentation) · [Italiano](README.it.md)
 
 [![Tests](https://github.com/BergEngineer/SeedNet/actions/workflows/test.yml/badge.svg)](https://github.com/BergEngineer/SeedNet/actions) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg) ![Status: research](https://img.shields.io/badge/status-research-orange.svg)
 
@@ -25,6 +25,8 @@ All 15 physical profiles matched their reference logits on the 192-window subset
 [Physical report and raw data](benchmarks/espnn_compact_report.md) · [Measured full app footprints](benchmarks/espnn_compact_footprint.md) · [Full host holdout](benchmarks/espnn_full_holdout.csv) · [ARM CMSIS-NN comparison](benchmarks/cmsis_report.md)
 
 ## Quick start
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/BergEngineer/SeedNet/blob/main/examples/SeedNet_quickstart.ipynb) — try the end-to-end Python and C export demo without a local setup.
 
 ### 1. Run a pretrained model in C (no Python, no ML library)
 
