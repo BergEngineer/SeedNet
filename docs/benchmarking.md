@@ -58,4 +58,4 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.pair_schedule
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.fuzz_export --cases 100 --samples 128 --sanitize --out /tmp/seednet-fuzz.json
 ```
 
-Optional 63-profile ESP32-S3 firmware and kernel object-size measurement are documented in the [multi-task hardware guide](../examples/multitask_benchmark/README.md#speed-lab-63-profile-variant). See the [Speed Lab evidence](../benchmarks/pair_schedule_report.md). Host speed and compile-only object sizes do not establish silicon latency.
+Optional 63-profile ESP32-S3 firmware and kernel object-size measurement are documented in the [multi-task hardware guide](../examples/multitask_benchmark/README.md#speed-lab-63-profile-variant). See the [Speed Lab host evidence](../benchmarks/pair_schedule_report.md) and [63-profile physical results](../benchmarks/pair_schedule_esp32s3_report.md). Host speed and compile-only object sizes do not establish silicon latency; compare against the measured on-board CSV and metadata.

@@ -1,6 +1,6 @@
 # Speed Lab: exact execution schedules (1.6.0 development)
 
-**Same neural network, different execution.** No accuracy tradeoff is introduced by these schedule transformations. All 200,955 native full-holdout comparisons match integer logits exactly, plus 8,736/8,736 host comparisons of the 63-profile board image. Hardware timing and physical exactness of the experimental batched instructions are still pending.
+**Same neural network, different execution.** No accuracy tradeoff is introduced by these schedule transformations. All 200,955 native full-holdout comparisons match integer logits exactly, plus 8,736/8,736 host comparisons of the 63-profile board image. **Physical follow-up:** all 8,736 on-device comparisons passed; see the [63-profile S3 measurement and deployment recommendations](pair_schedule_esp32s3_report.md).
 
 ## What changed
 
@@ -31,7 +31,7 @@ Three independently trained seeds (11, 22, 33) on the same nine Pair models from
 | fashion | direct | 0.535 ± 0.032 | -19.0% | 1460 | 448 | 8151 |
 | fashion | batch_u8 | 0.733 ± 0.057 | +10.6% | 1908 | 1427 | 6457 |
 
-Direct reduces host latency by 30.0% on HAR, 33.2% on Digits and 19.0% on Fashion versus the original table in this run. The large Fashion temporary arrays reduce from 1,412–1,448 B to 448 B, with identical per-sample integer outputs. At the cost of more S3 object code, direct stores fewer model bytes. Stream reduces Fashion temporary arrays to 532–544 B without removing the stored routes. Host timings vary with machine and load and do not predict target timings. The batch host result is its scalar fallback (unrolled); it cannot establish a SIMD advantage. No universal speed claim or recommendation is made until physical data are available.
+Direct reduces host latency by 30.0% on HAR, 33.2% on Digits and 19.0% on Fashion versus the original table in this run. The large Fashion temporary arrays reduce from 1,412–1,448 B to 448 B, with identical per-sample integer outputs. At the cost of more S3 object code, direct stores fewer model bytes. Stream reduces Fashion temporary arrays to 532–544 B without removing the stored routes. Host timings vary with machine and load and do not predict target timings. The batch host result is its scalar fallback (unrolled); it cannot establish a SIMD advantage. Physical measurements confirm that the host speed rankings do not reliably transfer to silicon; see the linked S3 report.
 
 ## Verification
 
@@ -41,4 +41,4 @@ Direct reduces host latency by 30.0% on HAR, 33.2% on Digits and 19.0% on Fashio
 - 63-profile Arduino ESP32-S3 sketch (45 Pair schedules + 18 vendor controls), 8,736 exact host sample comparisons; 744,143 B reported program usage and 744,288 B app binary including SDK, harness and all profiles. Linked ELF contains official ESP-NN s8 optimized FC and aligned dot symbols; actual S3 object disassembly contains the batched ACCX SIMD instructions. This verifies build/link, not execution on hardware.
 - [S3 object-size CSV](pair_schedule_s3_objects.csv) · [Board profile metadata](pair_schedule_board_metadata.json) · [Generate firmware and reproduce](../examples/multitask_benchmark/README.md#speed-lab-63-profile-variant).
 
-A physical A/B run must confirm exact logits and latency on the board before changing defaults. No energy or universal SRAM claim. The earlier 27-profile measurements remain the established silicon reference.
+The physical A/B run is now complete: [8,736/8,736 exact outputs and all 63 measured profiles](pair_schedule_esp32s3_report.md). Keep table as the portable default; physical evidence favors batching only for Fashion among these workloads. No energy or universal SRAM claim.

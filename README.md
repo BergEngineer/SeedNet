@@ -51,9 +51,17 @@ All 15 physical profiles matched their reference logits on the 192-window subset
 
 </details>
 
-## Speed Lab: faster exact execution experiments
+## Speed Lab: 63 physical profiles, exact outputs
 
-Three exact Pair schedules, explicit loop unrolling and an experimental S3 batching kernel now provide alternative code-size, working-memory and latency tradeoffs. See [the documented measurements and 63-profile benchmark](benchmarks/pair_schedule_report.md). The new target-specific path is cross-compiled, not yet physically measured; the published hardware chart above remains the verified baseline.
+**Latest silicon run:** 8,736/8,736 exact comparisons on ESP32-S3, without retraining. The S3 batched kernel makes Fashion-MNIST Pair **20.25% faster** than the original Pair schedule; Direct reduces temporary tile arrays from 1,427 B to 448 B on average and is 10.15% faster for Fashion. Direct uses more executable code. The original table is still fastest among Pair variants on HAR and Digits. Optimized dense remains faster on Fashion.
+
+| Dataset | Original Pair | Fastest exact Pair | Mean paired change |
+|---|---:|---:|---:|
+| HAR | 16.668 µs | table: 16.668 µs | 0% |
+| Digits | 13.668 µs | table: 13.668 µs | 0% |
+| Fashion-MNIST | 51.962 µs | batch: 41.441 µs | −20.25% |
+
+[Physical results and deployment tradeoffs](benchmarks/pair_schedule_esp32s3_report.md) · [Raw CSV](benchmarks/pair_schedule_esp32s3_2026-12-24.csv) · [Host schedule experiments](benchmarks/pair_schedule_report.md)
 
 ## Quick start
 

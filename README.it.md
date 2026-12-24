@@ -69,4 +69,4 @@ Sono particolarmente utili riproduzioni indipendenti, segnalazioni di correttezz
 
 ## Laboratorio delle prestazioni
 
-Sono disponibili tre strategie Pair esatte (`table`, `stream`, `direct`), unrolling esplicito e un kernel sperimentale di batching SIMD per ESP32-S3. Il nuovo confronto include 63 profili, senza modificare i pesi o le accuratezze. [Report, misure host e dimensioni del codice](benchmarks/pair_schedule_report.md). Le nuove misure sul chip sono ancora da effettuare.
+**63 profili fisici, 8.736/8.736 confronti esatti** su ESP32-S3, senza riaddestramento. Su Fashion-MNIST il batching SIMD riduce la latenza media da 51,962 a 41,441 µs (−20,25% rispetto al Pair originale); Direct passa a 46,687 µs (−10,15%), con 448 B di array temporanei invece di 1.427 B medi, ma più codice. Su HAR e Digits la variante Pair originale resta la più veloce; il denso ottimizzato è ancora più rapido su Fashion. [Misure fisiche, CSV e raccomandazioni](benchmarks/pair_schedule_esp32s3_report.md) · [Misure host e dimensioni del codice](benchmarks/pair_schedule_report.md).
