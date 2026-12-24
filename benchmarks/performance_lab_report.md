@@ -1,11 +1,11 @@
 # Performance Lab: compact exact execution and stronger controls
 
-**1.7.0 source milestone, 24 December 2026.** This report separates host measurements, compilable target footprints, and still-pending physical timing/energy of the new kernels. The original [63-profile S3 silicon results](pair_schedule_esp32s3_report.md) remain valid; no default kernel was replaced.
+**1.7.0 source milestone, 24 December 2026.** This report separates host measurements and compilable target footprints from the [physical 99-profile follow-up](performance_lab_esp32s3_report.md). Energy is still unmeasured. The original [63-profile S3 silicon results](pair_schedule_esp32s3_report.md) remain valid; no default kernel was replaced.
 
 ## What is new
 
 - **Lossless storage compression:** exact narrow signed biases (8/16/32-bit selected per layer); bit-packed Pair table routes with a charged guard byte, if smaller than the original. No narrower weights, retraining, or rounding. Direct and stream compact modes narrow biases only; direct encodes routes in code.
-- **New S3 experimental execution:** reuse input vectors for the output head, and for full 128-byte rows keep six input vectors and reload only the last two. Unaligned and unsupported widths fall back. These new paths are cross-compiled; their performance and parity on actual silicon are not claimed.
+- **New S3 experimental execution:** reuse input vectors for the output head, and for full 128-byte rows keep six input vectors and reload only the last two. Unaligned and unsupported widths fall back. These paths are cross-compiled and subsequently validated on the tested ESP32-S3 models; see the linked physical report.
 - **Stronger controls:** optimized INT8 dense references, packed INT4 dense controls, and a separate training-validation-only width search for comparable accuracy. None of the controls were selected on the test set. Packed INT4 is the project portable C kernel, not an ESP-NN s8 optimized kernel.
 
 ## Lossless model-data savings and host measurements
@@ -45,7 +45,7 @@ Three training seeds per dataset, all schedules run the *same* trained Pair mode
 | fashion | dense4_near | 1546 | 79.42% | 3.573 | +421.20% | 1999 |
 | fashion | dense4_32 | 3472 | 82.86% | 8.422 | +1128.64% | 3921 |
 
-**Trade-off:** compact table reduces HAR 2,084 → 1,721 B, Digits 1,332 → 1,148 B (mean), Fashion 1,908 → 1,649 B exactly. Bit unpacking costs host latency; keep the uncompressed table default for speed. Direct compact reduces data further but increases code, and achieved lower host timing on all three tasks in this run. Actual S3 latency of new kernels is pending.
+**Trade-off:** compact table reduces HAR 2,084 → 1,721 B, Digits 1,332 → 1,148 B (mean), Fashion 1,908 → 1,649 B exactly. Bit unpacking costs host latency; keep the uncompressed table default for speed. Direct compact reduces data further but increases code, and achieved lower host timing on all three tasks in this run. The physical follow-up confirmed a large packing overhead and a 27.87% Digits / 36.84% Fashion improvement for the fastest tested Pair schedules.
 
 ## Validation-selected dense controls
 
@@ -92,7 +92,7 @@ The compact table produces a smaller linked application on each tested task; dir
 - Separate validation-selected control test: 120,573 held-out raw comparisons across 27 profiles (same datasets, three alternatives, three seeds).
 - 100 randomized exports × 128 samples (12,800) passed ASan/UBSan, including packed routes, narrow bias fallback, partial shapes and batch fallback.
 - All 33 original/extended core tests and five additional board-audit/energy tests passed. CLI compact export C smoke: 10/10.
-- 99-profile actual S3 application cross-compiled using Arduino ESP32 3.3.5 and GCC 14.2.0; program usage 965,567 B; app binary 965,712 B. 13,728/13,728 fixed-window host references matched. ELF contains official ESP-NN optimized FC/dot symbols; S3 object disassembly contains the new 128-byte row ACCX instructions. No physical timing or exactness yet for these variants.
+- 99-profile actual S3 application cross-compiled using Arduino ESP32 3.3.5 and GCC 14.2.0; program usage 965,567 B; app binary 965,712 B. 13,728/13,728 fixed-window host references matched. ELF contains official ESP-NN optimized FC/dot symbols; S3 object disassembly contains the new 128-byte row ACCX instructions. The subsequent physical run also passed all 13,728 final INT8 reference comparisons; see [measured device latency](performance_lab_esp32s3_report.md).
 - Optional energy-trigger application also cross-compiled with the test-only pin selected; integration tested on known constant-power traces. Physical instrumentation is still required.
 
 [Raw host CSV](performance_lab.csv) · [Host protocol](performance_lab.json) · [Validation candidate/holdout data](accuracy_matched.json) · [S3 object sections](performance_lab_s3_objects.csv) · [Standalone S3 app footprints](performance_lab_standalone.csv) · [99-profile metadata](performance_lab_board_metadata.json) · [Sanitizer result](fuzz_performance_lab.json) · [Reproduce firmware](../examples/multitask_benchmark/README.md#performance-lab-99-profile-variant) · [Energy measurement](../docs/energy.md).

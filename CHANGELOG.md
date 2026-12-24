@@ -3,7 +3,7 @@
 ## 1.7.0 — Performance Lab (source development milestone)
 
 - Lossless packed route tables and range-checked narrow signed biases, with explicit storage accounting.
-- Optional S3 dense-head batching and experimental 128-byte row batching; cross-compiled, silicon timing pending.
+- Optional S3 dense-head batching and experimental 128-byte row batching; physically validated in the 99-profile follow-up (13,728/13,728 exact final INT8 references).
 - Stronger dense INT8/packed INT4 controls at a model-data budget and validation-selected accuracy targets.
 - 99-profile physical benchmark firmware, independent linked application footprints, strict CSV audit, instrument-triggered energy firmware and integration tests.
 - Preserve original portable table default and all previously published hardware evidence.

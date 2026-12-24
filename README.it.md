@@ -76,6 +76,8 @@ Sono particolarmente utili riproduzioni indipendenti, segnalazioni di correttezz
 
 Nuovo packing dei percorsi e bias a larghezza ridotta senza perdere precisione. Su HAR i dati modello scendono da 2.084 a **1.721 B**, con accuratezza 84,76% invariata; il riferimento INT8 selezionato sulla validazione usa 4.880 B (84,31%), quello INT4 2.504 B (83,58%). Su Digits scendono a 1.148 B medi e su Fashion a 1.649 B. La decodifica compatta può rallentare: la tabella originale resta il default.
 
-Sono pronti il firmware da 99 profili compilato per ESP32-S3 (13.728 confronti esatti sul PC), le misure di flash delle singole app compilate e il protocollo di misura energetica. Le nuove misure fisiche sono ancora da effettuare.
+**99 profili fisici, 13.728/13.728 confronti finali INT8 esatti**, su ESP32-S3. Rispetto al Pair originale, HAR passa da 16,708 a 15,554 µs (−6,95%), Digits da 13,668 a 9,859 µs (−27,87%), Fashion-MNIST da 52,065 a 32,885 µs (−36,84%). A parità di modello addestrato. Su HAR la latenza media è comparabile al denso32 ottimizzato con il 68% di dati modello in meno; su Digits è inferiore del 32,62%, a fronte di −1,63 punti di accuratezza. Fashion resta più lento del denso32; Direct aumenta il codice. Il packing della tabella peggiora invece la velocità. Le misure energetiche richiedono ancora strumentazione fisica.
+
+[Report fisico e CSV](benchmarks/performance_lab_esp32s3_report.md).
 
 [Report scientifico](benchmarks/performance_lab_report.md) · [Riproduzione](examples/multitask_benchmark/README.md#performance-lab-99-profile-variant) · [Energia](docs/energy.md)

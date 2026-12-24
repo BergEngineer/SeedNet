@@ -83,4 +83,4 @@ For one-model linked flash footprints (same SDK/test harness), use:
 python tools/measure_performance_footprint.py --source "$S" --out build/standalone --xtensa-bin /path/to/xtensa-toolchain/bin
 ```
 
-Add `--cli` and `--config` if using a nondefault Arduino CLI configuration. The optional energy-only mode and instrument trace analyzer are in [the energy guide](../../docs/energy.md). Do not select a GPIO before checking the exact board. Physical measurements for the new wide/head kernels and energy remain pending. [Performance Lab report](../../benchmarks/performance_lab_report.md).
+Add `--cli` and `--config` if using a nondefault Arduino CLI configuration. The optional energy-only mode and instrument trace analyzer are in [the energy guide](../../docs/energy.md). Do not select a GPIO before checking the exact board. All 99 physical profiles subsequently matched **13,728/13,728** final INT8 references on ESP32-S3. See [the physical report and raw data](../../benchmarks/performance_lab_esp32s3_report.md). Energy remains unmeasured. [Performance Lab report](../../benchmarks/performance_lab_report.md).

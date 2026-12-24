@@ -53,7 +53,7 @@ All 15 physical profiles matched their reference logits on the 192-window subset
 
 ## Speed Lab: 63 physical profiles, exact outputs
 
-**Latest silicon run:** 8,736/8,736 exact comparisons on ESP32-S3, without retraining. The S3 batched kernel makes Fashion-MNIST Pair **20.25% faster** than the original Pair schedule; Direct reduces temporary tile arrays from 1,427 B to 448 B on average and is 10.15% faster for Fashion. Direct uses more executable code. The original table is still fastest among Pair variants on HAR and Digits. Optimized dense remains faster on Fashion.
+**Earlier Speed Lab silicon run:** 8,736/8,736 exact comparisons on ESP32-S3, without retraining. The S3 batched kernel makes Fashion-MNIST Pair **20.25% faster** than the original Pair schedule; Direct reduces temporary tile arrays from 1,427 B to 448 B on average and is 10.15% faster for Fashion. Direct uses more executable code. The original table is still fastest among Pair variants on HAR and Digits. Optimized dense remains faster on Fashion.
 
 | Dataset | Original Pair | Fastest exact Pair | Mean paired change |
 |---|---:|---:|---:|
@@ -65,7 +65,7 @@ All 15 physical profiles matched their reference logits on the 192-window subset
 
 ## Performance Lab: compact exact inference (1.7.0)
 
-The latest source milestone losslessly packs Pair routing and narrows biases. The hardware-confirmed 1.6.0 timing above remains distinct from the new **compile-only** S3 profiles.
+The latest source milestone losslessly packs Pair routing and narrows biases. **99 physical profiles, 13,728/13,728 exact final INT8 comparisons on ESP32-S3.** New wide/head and Direct kernels have now been verified on the tested models.
 
 [![Validation-selected controls: model data and holdout accuracy on three tasks](docs/assets/performance-lab.svg)](benchmarks/performance_lab_report.md)
 
@@ -75,7 +75,17 @@ The latest source milestone losslessly packs Pair routing and narrows biases. Th
 | Digits | 1,332 B | **1,148 B** | 95.56% |
 | Fashion-MNIST | 1,908 B | **1,649 B** | 82.00% |
 
-For HAR, a stronger validation-selected dense INT8 control needs 4,880 B at 84.31%; its packed INT4 counterpart needs 2,504 B at 83.58%. These are storage/accuracy results, not new chip-latency claims. Compact decoding costs time on host; the default remains table. New head/128-byte SIMD kernels, stronger INT4 references, and a 99-profile S3 firmware are ready for physical verification. The firmware already passes 13,728 fixed-window host comparisons.
+For HAR, a stronger validation-selected dense INT8 control needs 4,880 B at 84.31%; its packed INT4 counterpart needs 2,504 B at 83.58%. These validation-selected controls were measured separately on host; the 99-profile firmware uses a different, fixed-budget control grid. Compact routing incurs a substantial decoding cost on the board, so the portable table remains the default.
+
+| Task | Original Pair | Fastest tested Pair | Paired change |
+|---|---:|---:|---:|
+| HAR | 16.708 µs | **15.554 µs (fast)** | −6.95% |
+| Digits | 13.668 µs | **9.859 µs (fast)** | −27.87% |
+| Fashion-MNIST | 52.065 µs | **32.885 µs (direct compact)** | −36.84% |
+
+Against optimized ESP-NN dense32, fast HAR has comparable latency (−0.72% paired mean; high seed variation) and 67.92% less model data; Digits is 32.62% faster with 47.64% less data and −1.63 pp accuracy. Fashion remains 11.18% slower, though Direct stores fewer data bytes at the cost of increased code. The faster/smaller near-budget dense controls remain relevant and energy is not measured.
+
+[99-profile physical report](benchmarks/performance_lab_esp32s3_report.md) · [Raw CSV](benchmarks/performance_lab_esp32s3_2026-12-24.csv).
 
 [Full Performance Lab evidence](benchmarks/performance_lab_report.md) · [Interactive results explorer (Colab)](https://colab.research.google.com/github/BergEngineer/SeedNet/blob/main/examples/PerformanceLab_explorer.ipynb) · [Independent test selection protocol](benchmarks/accuracy_matched.json) · [Energy measurement](docs/energy.md)
 
