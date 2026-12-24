@@ -66,3 +66,21 @@ python tools/pair_object_footprint.py --build "$B/compiled" --metadata "$S/metad
 ```
 
 Run the same host exactness commands above against this new `B` and `S`; expect **8,736/8,736**. After checking the port and backing up prior firmware, upload as above and collect using `--metadata "$S/metadata.json" --timeout 360`. Native USB users should select the appropriate FQBN. This sketch has now matched **8,736/8,736** reference outputs on an ESP32-S3, including the optional batched instructions on the tested shapes. See the [physical report, CSV and schedule recommendations](../../benchmarks/pair_schedule_esp32s3_report.md) and [host experiments](../../benchmarks/pair_schedule_report.md).
+
+## Performance Lab: 99-profile variant
+
+Generate with `python tools/prepare_multitask_board.py --performance-lab --out build/performance`. Use the same S3 compiler flags as the 63-profile variant above, with `B="$PWD/build/performance"`. Run host checks before upload; expect **13,728/13,728** exact final INT8 comparisons across 99 profiles. Pair compact/head/wide variants preserve the trained weights. Controls include the original optimized dense32 and near-budget INT8, a smaller INT8 reference matched to compact Pair data, and portable packed INT4 dense models. The latter use a scalar C exporter, not an ESP-NN s8 optimized kernel.
+
+After flashing and collecting, verify the returned file:
+
+```bash
+python tools/audit_board.py results.csv "$S/metadata.json" --board metadata.txt
+```
+
+For one-model linked flash footprints (same SDK/test harness), use:
+
+```bash
+python tools/measure_performance_footprint.py --source "$S" --out build/standalone --xtensa-bin /path/to/xtensa-toolchain/bin
+```
+
+Add `--cli` and `--config` if using a nondefault Arduino CLI configuration. The optional energy-only mode and instrument trace analyzer are in [the energy guide](../../docs/energy.md). Do not select a GPIO before checking the exact board. Physical measurements for the new wide/head kernels and energy remain pending. [Performance Lab report](../../benchmarks/performance_lab_report.md).

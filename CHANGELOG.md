@@ -1,9 +1,17 @@
 # Changelog
 
+## 1.7.0 — Performance Lab (source development milestone)
+
+- Lossless packed route tables and range-checked narrow signed biases, with explicit storage accounting.
+- Optional S3 dense-head batching and experimental 128-byte row batching; cross-compiled, silicon timing pending.
+- Stronger dense INT8/packed INT4 controls at a model-data budget and validation-selected accuracy targets.
+- 99-profile physical benchmark firmware, independent linked application footprints, strict CSV audit, instrument-triggered energy firmware and integration tests.
+- Preserve original portable table default and all previously published hardware evidence.
+
 ## 1.6.0 — Speed Lab (source development milestone)
 
 - Exact table, tile-stream and compiled-direct Pair schedules; explicit fixed-width loop unrolling.
-- Experimental alignment-guarded S3 dictionary-dot batching, cross-compiled but not yet silicon-validated.
+- Experimental alignment-guarded S3 dictionary-dot batching, cross-compiled and subsequently silicon-validated in the 63-profile follow-up.
 - 63-profile reproducible hardware comparison, exact host checks, sanitizer tests, and object-section accounting.
 - Bilingual onboarding, benchmark audit and chart, citation and documentation improvements.
 

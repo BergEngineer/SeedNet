@@ -70,3 +70,12 @@ Sono particolarmente utili riproduzioni indipendenti, segnalazioni di correttezz
 ## Laboratorio delle prestazioni
 
 **63 profili fisici, 8.736/8.736 confronti esatti** su ESP32-S3, senza riaddestramento. Su Fashion-MNIST il batching SIMD riduce la latenza media da 51,962 a 41,441 µs (−20,25% rispetto al Pair originale); Direct passa a 46,687 µs (−10,15%), con 448 B di array temporanei invece di 1.427 B medi, ma più codice. Su HAR e Digits la variante Pair originale resta la più veloce; il denso ottimizzato è ancora più rapido su Fashion. [Misure fisiche, CSV e raccomandazioni](benchmarks/pair_schedule_esp32s3_report.md) · [Misure host e dimensioni del codice](benchmarks/pair_schedule_report.md).
+
+
+## Performance Lab: compressione esatta (1.7.0)
+
+Nuovo packing dei percorsi e bias a larghezza ridotta senza perdere precisione. Su HAR i dati modello scendono da 2.084 a **1.721 B**, con accuratezza 84,76% invariata; il riferimento INT8 selezionato sulla validazione usa 4.880 B (84,31%), quello INT4 2.504 B (83,58%). Su Digits scendono a 1.148 B medi e su Fashion a 1.649 B. La decodifica compatta può rallentare: la tabella originale resta il default.
+
+Sono pronti il firmware da 99 profili compilato per ESP32-S3 (13.728 confronti esatti sul PC), le misure di flash delle singole app compilate e il protocollo di misura energetica. Le nuove misure fisiche sono ancora da effettuare.
+
+[Report scientifico](benchmarks/performance_lab_report.md) · [Riproduzione](examples/multitask_benchmark/README.md#performance-lab-99-profile-variant) · [Energia](docs/energy.md)

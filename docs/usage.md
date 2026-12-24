@@ -93,6 +93,9 @@ cc -std=c99 -O3 build/robot/smoke.c -o build/robot/smoke
 | `--block 16` | Tile width (power of two up to 128, must fit in each pooled layer) |
 | `--terms 2` | Sum two generated tiles from the same pool; default 1 |
 | `--schedule pair` | Exact paired tiles for a two-term INT8 affine hidden layer plus dense INT8 head |
+| `--pair-compact` | Lossless bias narrowing; pack table route bits if beneficial (can increase decoding latency) |
+| `--pair-batch`, `--pair-batch-head` | Optional S3 dictionary/output-head batching; portable fallbacks |
+| `--pair-wide-batch` | Experimental 128-byte SIMD variant; requires at least one batching flag |
 | `--schedule stationary` | Complete compact dot table, rather than output accumulator cache; affine only |
 | `--fuse-width 4` | Fuse an affine hidden layer with a dense output in 1/4/8/16/32-neuron chunks; 0 disables fusion |
 | `--indexed` | Indexed route variant in stationary scheduler |
@@ -104,7 +107,7 @@ cc -std=c99 -O3 build/robot/smoke.c -o build/robot/smoke
 | `--arm-dsp` | DSP-specific acceleration on supported little-endian ARM, scalar fallback elsewhere |
 | `--seed 11` | Reproducible model initialization/training; fixed train split seed 42 when automatic |
 
-Run `python -m seednet --help` for the live options. With the legacy tile model, cache can be `0` or the whole hidden width; affine supports output chunk sizes. Dense has no cache. Four-bit weights are packed in flash; activations remain INT8. Quantization-aware fine tuning is not a guarantee of higher heldout accuracy. See [architecture](architecture.md) and [benchmark report](../benchmarks/v12_report.md) for limitations.
+Run `python -m seednet --help` for the live options. S3 batching only executes with `SEEDNET_ESP32S3_BATCH_DOT` and the Xtensa target; link the official aligned dot primitive when enabling `SEEDNET_ESP32S3_SIMD`. New wide and head paths require on-target verification. The compact table layout is exact but can be slower, so leave it off for latency-sensitive deployment until measured. With the legacy tile model, cache can be `0` or the whole hidden width; affine supports output chunk sizes. Dense has no cache. Four-bit weights are packed in flash; activations remain INT8. Quantization-aware fine tuning is not a guarantee of higher heldout accuracy. See [architecture](architecture.md) and [benchmark report](../benchmarks/v12_report.md) for limitations.
 
 ## F. Bring it to an embedded target
 

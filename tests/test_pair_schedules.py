@@ -11,7 +11,7 @@ class TestPairSchedules(unittest.TestCase):
    for activation_bits in (6,8):
     m=IntegerModel(AffineNetwork([ni,h,o],[b*k,None],2,11,b),rng.normal(size=(16,ni)).astype(np.float32),activation_bits=activation_bits)
     q=rng.integers(-m.activation_max,m.activation_max+1,size=(24,ni),dtype=np.int8);q[0]=m.activation_max;q[1]=-m.activation_max;q[2]=0
-    for opts in ({'strategy':'stream','unroll':4},{'strategy':'direct'},{'unroll':8,'batch':True}):
+    for opts in ({'strategy':'stream','unroll':4},{'strategy':'direct'},{'unroll':8,'batch':True},{'compact':True,'batch_head':True,'batch':True,'wide_batch':True},{'strategy':'direct','compact':True,'batch_head':True}):
      with self.subTest(shape=(ni,h,o,b,k),opts=opts):
       with tempfile.TemporaryDirectory() as d:native_integer(m,q,d,exporter=export_pair,esp32s3=True,**opts)
   self.assertEqual(pair_memory_report(m,strategy='direct')['route_bytes'],0)
@@ -31,5 +31,22 @@ class TestPairSchedules(unittest.TestCase):
  def test_options(self):
   m=IntegerModel(AffineNetwork([8,4,2],[8,None],2,11,4),np.eye(8))
   with tempfile.TemporaryDirectory() as d:
-   for kwargs in ({'strategy':'invalid'},{'unroll':2},{'batch':True}):
+   for kwargs in ({'strategy':'invalid'},{'unroll':2},{'batch':True},{'batch_head':True},{'wide_batch':True},{'esp32s3':True,'wide_batch':True}):
     with self.assertRaises(ValueError):export_pair(m,Path(d)/'brain.h',**kwargs)
+
+ def test_compact_exact_bias_and_routes(self):
+  rng=np.random.default_rng(42)
+  m=IntegerModel(AffineNetwork([64,33,3],[128,None],2,11,32),rng.normal(size=(16,64)).astype(np.float32))
+  m.layers[0].bias[:]=np.arange(33,dtype=np.int32)-16
+  m.layers[1].bias[:]=[-32768,32767,50000]
+  base=pair_memory_report(m);info=pair_memory_report(m,compact=True)
+  self.assertEqual(info['bias_bits'],[8,32]);self.assertEqual(info['bias_bytes_saved'],99)
+  self.assertTrue(info['packed_routes']);self.assertLess(info['route_bytes'],base['route_bytes'])
+  q=rng.integers(-127,128,size=(48,64),dtype=np.int8)
+  with tempfile.TemporaryDirectory() as d:
+   native_integer(m,q,d,exporter=export_pair,compact=True)
+   h=(Path(d)/'model.h').read_text()
+   self.assertIn('static const int8_t sna_b0',h);self.assertIn('static const int32_t sna_b1',h)
+   self.assertIn('static const uint8_t sn_pair_routes',h)
+  m.layers[0].bias[0]=32767
+  self.assertEqual(pair_memory_report(m,compact=True)['bias_bits'],[16,32])

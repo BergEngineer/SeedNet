@@ -15,11 +15,15 @@ def main():
     if not os.access(port,os.R_OK|os.W_OK):
         raise RuntimeError(f'No read/write access to {port}; check dialout membership.')
     result_dir=ROOT/'results'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    firmware=ROOT/'firmware';manifest=json.loads((firmware/'manifest.json').read_text())
+    metadata=firmware/'metadata.json'
+    if metadata.exists() and manifest.get('metadata_sha256'):
+        if hashlib.sha256(metadata.read_bytes()).hexdigest()!=manifest['metadata_sha256']:raise RuntimeError('Benchmark metadata checksum mismatch')
+    metadata=metadata if metadata.exists() else None
     if args.monitor_only:
-        collect(port,result_dir,args.timeout);return
+        collect(port,result_dir,args.timeout,metadata);return
     if platform.system()!='Linux' or platform.machine() not in ('x86_64','AMD64'):
         raise RuntimeError('This offline package includes the Linux x86_64 esptool binary.')
-    firmware=ROOT/'firmware';manifest=json.loads((firmware/'manifest.json').read_text())
     tool=ROOT/'vendor'/'esptool'
     def verify(path,expected):
         if hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
@@ -39,6 +43,7 @@ def main():
     else:raise RuntimeError(f'{raw} is not supported by this binary package. No flash written.')
     serial=args.serial if args.serial!='auto' else ('usb' if os.path.realpath(port).startswith('/dev/ttyACM') else 'uart')
     variant=chip if chip=='esp32' else f'{chip}_{serial}'
+    if variant not in manifest['variants']:raise RuntimeError(f'No {variant} firmware in this package; check --serial and device type.')
     board=manifest['variants'][variant]
     segments=[]
     for segment in board['segments']:
@@ -51,7 +56,7 @@ def main():
     run([tool,'--chip',chip,'--port',port,'--baud','460800','--before','default-reset','--after','hard-reset','write-flash','-z','--flash-mode','keep','--flash-freq','keep','--flash-size','keep']+segments)
     result_dir.mkdir(parents=True,exist_ok=True)
     (result_dir/'toolchain.txt').write_text(f'variant={variant}\nchip={raw}\narduino_esp32=3.3.5\nport={port}\n'+info.stdout)
-    collect(port,result_dir,args.timeout)
+    collect(port,result_dir,args.timeout,metadata)
 if __name__=='__main__':
     try:main()
     except (RuntimeError,subprocess.CalledProcessError,OSError,ValueError,KeyError) as e:

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="465" viewBox="0 0 950 465" role="img" aria-labelledby="title desc">
+<title id="title">SeedNet Performance Lab: validation-selected dense controls</title>
+<desc id="desc">Mean model data and held-out accuracy on three datasets. Compact Pair has a strong HAR storage and accuracy tradeoff; other controls can be smaller on Digits and Fashion. Host accuracy, no latency or energy claims.</desc>
+<rect width="950" height="465" rx="18" fill="#121b2b"/>
+<g font-family="system-ui,Arial,sans-serif">
+<text x="30" y="40" font-size="20" fill="#eaf2ff" font-weight="700">PERFORMANCE LAB  /  VALIDATION-SELECTED CONTROLS</text>
+<text x="30" y="65" font-size="14" fill="#adc0d6" font-weight="400">Model data (common byte scale) · mean accuracy on independent test · three seeds</text>
+<text x="30" y="104" font-size="17" fill="#eaf2ff" font-weight="700">UCI HAR</text>
+<text x="30" y="128" font-size="13" fill="#eaf2ff" font-weight="400">Compact Pair</text>
+<rect x="187" y="114" width="187.59" height="15" rx="4" fill="#37d5a5"/>
+<text x="744" y="127" font-size="13" fill="#37d5a5" font-weight="700">1,721 B</text>
+<text x="835" y="127" font-size="13" fill="#eaf2ff" font-weight="400">84.76%</text>
+<text x="30" y="153" font-size="13" fill="#eaf2ff" font-weight="400">Dense INT8</text>
+<rect x="187" y="139" width="531.92" height="15" rx="4" fill="#82adf5"/>
+<text x="744" y="152" font-size="13" fill="#82adf5" font-weight="700">4,880 B</text>
+<text x="835" y="152" font-size="13" fill="#eaf2ff" font-weight="400">84.31%</text>
+<text x="30" y="178" font-size="13" fill="#eaf2ff" font-weight="400">Dense INT4</text>
+<rect x="187" y="164" width="272.94" height="15" rx="4" fill="#f7b76b"/>
+<text x="744" y="177" font-size="13" fill="#f7b76b" font-weight="700">2,504 B</text>
+<text x="835" y="177" font-size="13" fill="#eaf2ff" font-weight="400">83.58%</text>
+<text x="30" y="214" font-size="17" fill="#eaf2ff" font-weight="700">Digits</text>
+<text x="30" y="238" font-size="13" fill="#eaf2ff" font-weight="400">Compact Pair</text>
+<rect x="187" y="224" width="125.10" height="15" rx="4" fill="#37d5a5"/>
+<text x="744" y="237" font-size="13" fill="#37d5a5" font-weight="700">1,148 B</text>
+<text x="835" y="237" font-size="13" fill="#eaf2ff" font-weight="400">95.56%</text>
+<text x="30" y="263" font-size="13" fill="#eaf2ff" font-weight="400">Dense INT8</text>
+<rect x="187" y="249" width="107.26" height="15" rx="4" fill="#82adf5"/>
+<text x="744" y="262" font-size="13" fill="#82adf5" font-weight="700">984 B</text>
+<text x="835" y="262" font-size="13" fill="#eaf2ff" font-weight="400">94.59%</text>
+<text x="30" y="288" font-size="13" fill="#eaf2ff" font-weight="400">Dense INT4</text>
+<rect x="187" y="274" width="58.86" height="15" rx="4" fill="#f7b76b"/>
+<text x="744" y="287" font-size="13" fill="#f7b76b" font-weight="700">540 B</text>
+<text x="835" y="287" font-size="13" fill="#eaf2ff" font-weight="400">93.93%</text>
+<text x="30" y="324" font-size="17" fill="#eaf2ff" font-weight="700">Fashion-MNIST</text>
+<text x="30" y="348" font-size="13" fill="#eaf2ff" font-weight="400">Compact Pair</text>
+<rect x="187" y="334" width="179.74" height="15" rx="4" fill="#37d5a5"/>
+<text x="744" y="347" font-size="13" fill="#37d5a5" font-weight="700">1,649 B</text>
+<text x="835" y="347" font-size="13" fill="#eaf2ff" font-weight="400">82.00%</text>
+<text x="30" y="373" font-size="13" fill="#eaf2ff" font-weight="400">Dense INT8</text>
+<rect x="187" y="359" width="279.91" height="15" rx="4" fill="#82adf5"/>
+<text x="744" y="372" font-size="13" fill="#82adf5" font-weight="700">2,568 B</text>
+<text x="835" y="372" font-size="13" fill="#eaf2ff" font-weight="400">82.33%</text>
+<text x="30" y="398" font-size="13" fill="#eaf2ff" font-weight="400">Dense INT4</text>
+<rect x="187" y="384" width="98.54" height="15" rx="4" fill="#f7b76b"/>
+<text x="744" y="397" font-size="13" fill="#f7b76b" font-weight="700">904 B</text>
+<text x="835" y="397" font-size="13" fill="#eaf2ff" font-weight="400">79.72%</text>
+<text x="30" y="449" font-size="13" fill="#adc0d6" font-weight="400">Data bytes ≠ full flash/SRAM. Controls chosen on training validation; physical timing pending.</text>
+</g></svg>

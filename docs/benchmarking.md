@@ -59,3 +59,12 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.fuzz_export --case
 ```
 
 Optional 63-profile ESP32-S3 firmware and kernel object-size measurement are documented in the [multi-task hardware guide](../examples/multitask_benchmark/README.md#speed-lab-63-profile-variant). See the [Speed Lab host evidence](../benchmarks/pair_schedule_report.md) and [63-profile physical results](../benchmarks/pair_schedule_esp32s3_report.md). Host speed and compile-only object sizes do not establish silicon latency; compare against the measured on-board CSV and metadata.
+
+## Performance Lab (lossless compact and stronger controls)
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.performance_lab
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m benchmarks.accuracy_matched
+```
+
+The first benchmark checks every raw and final INT8 output across six Pair schedules and four dense controls per seed and task. The accuracy-matched search selects dense widths using only a disjoint training validation subset, before evaluating the locked held-out test. Neither host timing nor validation accuracy proves on-device speed. See the [Performance Lab report](../benchmarks/performance_lab_report.md), [99-profile S3 firmware](../examples/multitask_benchmark/README.md#performance-lab-99-profile-variant) and [instrumented energy protocol](energy.md).

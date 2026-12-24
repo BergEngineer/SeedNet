@@ -1,0 +1,46 @@
+{
+  "datasets": [
+    "har",
+    "digits",
+    "fashion"
+  ],
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "profiles": {
+    "pair": {},
+    "pair_compact": {
+      "compact": true
+    },
+    "pair_head": {
+      "batch_head": true,
+      "wide_batch": true
+    },
+    "pair_fast": {
+      "batch": true,
+      "batch_head": true,
+      "wide_batch": true
+    },
+    "pair_fast_compact": {
+      "batch": true,
+      "batch_head": true,
+      "wide_batch": true,
+      "compact": true
+    },
+    "pair_direct_compact": {
+      "strategy": "direct",
+      "compact": true,
+      "batch": true,
+      "batch_head": true,
+      "wide_batch": true
+    }
+  },
+  "exact_raw": 401910,
+  "exact_int8": 401910,
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "numpy": "2.3.5",
+  "protocol": "Same weights for all Pair profiles. Fixed official HAR subject-disjoint / Digits split / Fashion 6000 training subset. Dense comparators retrained with 40+8 epochs; near widths derived exclusively from compact Pair byte budget, not test accuracy. Full raw INT32 and final INT8 parity; seven interleaved timing rounds of 128 repeats, at most 450 inputs. Host portable O3 kernel plus Q31 output; Os object excludes timing harness. INT4 is packed portable C, not a vendor-optimized INT8 kernel. No physical timing or energy claim."
+}

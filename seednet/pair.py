@@ -30,36 +30,65 @@ def _plan(model):
     pair_bits=max(1,(maxpairs-1).bit_length())
     return a,b,pairs,route,bits,pair_bits
 
-def pair_memory_report(model, *, strategy="table"):
-    a,b,pairs,route,bits,_=_plan(model);l=a.source
+def _bias_bits(q):
+    """Use the narrowest signed array that represents every bias exactly."""
+    low,high=int(q.bias.min()),int(q.bias.max())
+    return 8 if -128<=low and high<=127 else 16 if -32768<=low and high<=32767 else 32
+
+def _packed_routes(route, pair_bits, bits):
+    # One guard byte permits a bounded two-byte load at the final index.
+    size=(route.size*pair_bits+7)//8+1
+    if pair_bits>=8 or size>=route.size*bits//8 or route.size*pair_bits>0xffffffff:return None
+    data=bytearray(size)
+    for i,r in enumerate(route.ravel()):
+        bit=i*pair_bits;off=bit//8;shift=bit%8
+        value=int(r)<<shift
+        data[off]|=value&255
+        data[off+1]|=value>>8
+    return data
+
+def pair_memory_report(model, *, strategy="table", compact=False):
+    a,b,pairs,route,bits,pair_bits=_plan(model);l=a.source
     if strategy not in ("table", "stream", "direct"):
         raise ValueError("pair strategy must be table, stream or direct")
     routes=int(route.size*bits//8) if strategy!="direct" else 0
+    packed=_packed_routes(route,pair_bits,bits) if compact and strategy=="table" else None
+    if packed is not None: routes=len(packed)
+    bias_bits=[_bias_bits(q) if compact else 32 for q in (a,b)]
+    bias_savings=sum(q.bias.size*(32-width)//8 for q,width in zip((a,b),bias_bits))
     C=l.buckets//l.block
     pair_bytes=4*(sum(map(len,pairs)) if strategy=="table" else max(map(len,pairs)) if strategy=="stream" else 0)
     tile_bytes=4*C*(sum(any(ta or tb for ta,tb in p) for p in pairs) if strategy=="direct" else 1)
     # stream accumulates in-place; direct routing is compiled into code and
     # therefore not included in data bytes. Measure linked code separately.
     accum_bytes=4*l.no if strategy=="stream" else 0
-    return dict(model_data_bytes=model.data_bytes+routes,route_bytes=routes,
+    return dict(model_data_bytes=model.data_bytes+routes-bias_savings,route_bytes=routes,
+                bias_bits=bias_bits,bias_bytes_saved=bias_savings,packed_routes=packed is not None,
                 activation_bytes=l.no,pair_table_bytes=pair_bytes,
                 tile_scratch_bytes=tile_bytes+accum_bytes,
                 accumulator_bytes=accum_bytes,pair_counts=list(map(len,pairs)))
 
-def export_pair(model,path,*,esp32s3=False,strategy="table",unroll=1,batch=False):
+def export_pair(model,path,*,esp32s3=False,strategy="table",unroll=1,batch=False,compact=False,batch_head=False,wide_batch=False):
     """Emit C99 with exact logits for valid symmetric calibrated input range.
 
     table: cache canonical pairs; stream: accumulate one tile at a time;
     direct: compile routes into instructions (measure code size separately).
     unroll explicitly expands fixed-width loop bodies; no compiler hint required.
+    compact losslessly narrows biases and packs table routes when beneficial.
+    batch_head reuses input vectors across dense output rows on S3.
+    wide_batch additionally enables experimental 128-byte S3 batching.
     batch enables an experimental S3 aligned dictionary-dot primitive only
     when SEEDNET_ESP32S3_BATCH_DOT is defined. The default is unchanged.
     """
     if unroll not in (1,4,8): raise ValueError("unroll must be 1, 4 or 8")
-    if batch and not esp32s3: raise ValueError("S3 batching requires esp32s3=True")
+    if (batch or batch_head or wide_batch) and not esp32s3: raise ValueError("S3 batching requires esp32s3=True")
+    if wide_batch and not (batch or batch_head): raise ValueError("wide_batch requires batch or batch_head")
     a,b,pairs,route,bits,pair_bits=_plan(model);l=a.source;head=b.source
-    mem=pair_memory_report(model,strategy=strategy);tiles=len(pairs);B=l.block;C=l.buckets//B
+    mem=pair_memory_report(model,strategy=strategy,compact=compact);tiles=len(pairs);B=l.block;C=l.buckets//B
     lines=_header(model,0,False)
+    for i,width in enumerate(mem['bias_bits']):
+        if width<32:
+            lines=[x.replace(f'static const int32_t sna_b{i}',f'static const int{width}_t sna_b{i}') for x in lines]
     lines=[f'#define SEEDNET_MODEL_DATA_BYTES {mem["model_data_bytes"]}' if x.startswith('#define SEEDNET_MODEL_DATA_BYTES ') else
            f'#define SEEDNET_TILE_SCRATCH_BYTES {mem["tile_scratch_bytes"]+mem["pair_table_bytes"]}' if x.startswith('#define SEEDNET_TILE_SCRATCH_BYTES ') else x for x in lines]
     lines+=['#if defined(__GNUC__) || defined(__clang__)','#define SN_PAIR_ALIGN __attribute__((aligned(16)))','#else','#define SN_PAIR_ALIGN','#endif']
@@ -81,7 +110,10 @@ def export_pair(model,path,*,esp32s3=False,strategy="table",unroll=1,batch=False
     else:lines+=['#define sn_pair_dot sna_dot8']
     if batch:
         from .pair_batch import batch_helper
-        lines+=batch_helper(B)
+        lines+=batch_helper(B,wide=wide_batch)
+    if batch_head:
+        from .pair_batch import batch_helper
+        lines+=batch_helper(head.ni,name="sn_head_batch",wide=wide_batch,partial=False)
     m=int(a.multiplier);qmax=model.activation_max
     if not m:lines+=['static inline int8_t sn_pair_relu(int32_t x){ (void)x; return 0; }']
     else:
@@ -93,7 +125,12 @@ def export_pair(model,path,*,esp32s3=False,strategy="table",unroll=1,batch=False
     lines += [f'#define SEEDNET_ROUTE_BYTES {mem["route_bytes"]}',f'#define SEEDNET_PAIR_TABLE_BYTES {mem["pair_table_bytes"]}']
     # Route storage is not free: direct is a code-size / latency experiment.
     pack=strategy=="table" and tiles==2 and bits==8 and 2*pair_bits<=16
-    if pack:
+    packed=_packed_routes(route,pair_bits,bits) if mem['packed_routes'] else None
+    if packed is not None:
+        pack=False
+        lines += ['static const uint8_t sn_pair_routes[]={'+','.join(map(str,packed))+'};',
+                  f'static inline unsigned sn_route(unsigned i){{ unsigned bit=i*{pair_bits}u, off=bit>>3; uint32_t v=(uint32_t)sn_pair_routes[off]|((uint32_t)sn_pair_routes[off+1]<<8); return (v>>(bit&7u))&{(1<<pair_bits)-1}u; }}']
+    elif pack:
         data=[int(r[0])|(int(r[1])<<pair_bits) for r in route]
         lines += ['static const uint16_t sn_pair_routes[]={'+','.join(map(str,data))+'};']
     elif strategy!="direct":
@@ -146,10 +183,15 @@ def export_pair(model,path,*,esp32s3=False,strategy="table",unroll=1,batch=False
                 lines.append(f' pairs{k}[{pos}]={term(ta)}+({term(tb)});')
         def body(j):
             expr='+'.join(f'pairs{k}[sn_pair_routes[{j}*{tiles}+{k}]]' for k in range(tiles))
+            if packed is not None:expr='+'.join(f'pairs{k}[sn_route({j}*{tiles}+{k})]' for k in range(tiles))
             if pack:expr=f'pairs0[sn_pair_routes[{j}]&{(1<<pair_bits)-1}u]+pairs1[sn_pair_routes[{j}]>>{pair_bits}]'
             return f'int32_t acc=sna_b0[{j}]+{expr};hidden[{j}]=sn_pair_relu(acc);'
         lines += loop(body)
-    lines += [f' for(unsigned c=0;c<{head.no};c++)output[c]=sna_b1[c]+sn_pair_dot(sna_p1+c*{head.ni},hidden,{head.ni});',
-              '}','#undef SN_PAIR_ALIGN','#endif']
+    if batch_head:
+        lines += [f' sn_head_batch(sna_p1,hidden,output,{head.no},{head.ni});',
+                  f' for(unsigned c=0;c<{head.no};c++)output[c]+=sna_b1[c];']
+    else:
+        lines += [f' for(unsigned c=0;c<{head.no};c++)output[c]=sna_b1[c]+sn_pair_dot(sna_p1+c*{head.ni},hidden,{head.ni});']
+    lines += ['}','#undef SN_PAIR_ALIGN','#endif']
     Path(path).write_text('\n'.join(lines)+'\n')
     return mem['model_data_bytes'],mem['activation_bytes']

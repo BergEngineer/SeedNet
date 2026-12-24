@@ -95,9 +95,16 @@ def collect(port,folder,timeout,metadata=None):
       lines=[v for v in block[header:] if not v.startswith('ERROR,')];data=list(csv.DictReader(lines))
       expected=json.loads((metadata or (SKETCH/'metadata.json')).read_text())['models'];names=[m['name'] for m in expected]
       if [r.get('model') for r in data]!=names:raise RuntimeError('missing benchmark profiles; see serial.txt')
-      with (folder/'results.csv').open('w',newline='') as f:w=csv.DictWriter(f,fieldnames=data[0].keys());w.writeheader();w.writerows(data)
+      for index,row in enumerate(data):row['index']=index
+      with (folder/'results.csv').open('w',newline='') as f:w=csv.DictWriter(f,fieldnames=['index']+[k for k in data[0] if k!='index']);w.writeheader();w.writerows(data)
       (folder/'metadata.txt').write_text(meta+'\n'+s+'\n')
-      if any(int(r['exact'])!=int(r['samples']) for r in data):raise RuntimeError('C reference parity failed on device; results saved for debugging')
+      for r,m in zip(data,expected):
+       if int(r['exact'])!=int(r['samples']):raise RuntimeError('C reference parity failed on device; results saved for debugging')
+       if int(r['samples'])<=0 or not 0<=int(r['correct'])<=int(r['samples']):raise RuntimeError('Invalid sample counts; results saved for debugging')
+       if not 0<int(r['min_ns'])<=int(r['median_ns'])<=int(r['max_ns']):raise RuntimeError('Invalid timing order; results saved for debugging')
+       if 'params' in m and int(r['param_bytes'])!=m['params']:raise RuntimeError('Model bytes differ from metadata; results saved for debugging')
+       if 'subset_samples' in m and int(r['samples'])!=m['subset_samples']:raise RuntimeError('Sample counts differ from metadata; results saved for debugging')
+       if 'subset_accuracy_pct' in m and int(r['correct'])!=round(m['subset_accuracy_pct']*int(r['samples'])/100):raise RuntimeError('Accuracy differs from metadata; results saved for debugging')
       print(f'PASS: all logits exactly matched. Send {folder}/results.csv and metadata.txt to the researcher.');return
      elif capture:block.append(s)
   raise RuntimeError('Timed out waiting for benchmark. Open Serial Monitor 115200 baud and type S; serial.txt contains partial output.')
