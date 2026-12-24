@@ -148,3 +148,18 @@ integer_model = IntegerModel(model, x_train[:2048], weight_bits=8)
 export_pair(integer_model, "brain.h", esp32s3=True)
 print(pair_memory_report(integer_model))
 ```
+
+### Choose an exact execution schedule
+
+All three Pair strategies preserve the same learned network and integer logits. The original `table` remains the default. Try `stream` to bound the number of simultaneous pair arrays, or `direct` to compile routes into instructions rather than storing a routing array. For example:
+
+```bash
+seednet --model affine --hidden 64 --pools 256,dense --terms 2 \
+  --block 32 --bits 8 --schedule pair --pair-strategy direct --epochs 20 --out build/direct
+cc -std=c99 -O2 build/direct/smoke.c -o build/direct/smoke
+./build/direct/smoke
+```
+
+The `--pair-unroll 4` or `8` option explicitly unrolls supported hidden loops (it has no effect on direct, already fully specialized). `model_info.json` accounts for the stored route bytes; direct routes in instructions can increase code size. Always measure linked image and stack separately.
+
+Python supports `export_pair(..., esp32s3=True, strategy="stream", unroll=4)` and `pair_memory_report(..., strategy="stream")`. For an **experimental** S3-only dictionary-dot kernel, `export_pair(..., esp32s3=True, batch=True, unroll=8)` generates an optional path. Enable it **only on ESP32-S3** with `SEEDNET_ESP32S3_BATCH_DOT` alongside `SEEDNET_ESP32S3_SIMD` and the official ESP-NN dot primitive. It reuses aligned input vectors across dictionary rows for 16-, 32- and 64-byte chunks, and falls back when unsupported. It has been cross-compiled; physical parity and performance are pending. See the [Speed Lab report](../benchmarks/pair_schedule_report.md).

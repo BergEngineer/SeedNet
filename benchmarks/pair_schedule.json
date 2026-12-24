@@ -1,0 +1,33 @@
+{
+  "exact_sample_comparisons": 200955,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "datasets": [
+    "har",
+    "digits",
+    "fashion"
+  ],
+  "variants": {
+    "table": {},
+    "table_u8": {
+      "unroll": 8
+    },
+    "stream_u4": {
+      "strategy": "stream",
+      "unroll": 4
+    },
+    "direct": {
+      "strategy": "direct"
+    },
+    "batch_u8": {
+      "batch": true,
+      "unroll": 8
+    }
+  },
+  "protocol": "Same trained and quantized model for each variant, full holdout logits exact; nine randomized interleaved host timing batches of 128 repeats on up to 450 inputs. Host .text/.rodata reported for a standalone O3 object, not full binary. Batch SIMD path is not executed on host."
+}

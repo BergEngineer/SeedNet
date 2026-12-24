@@ -66,3 +66,7 @@ SeedNet apprende un piccolo dizionario di pesi e riutilizza i prodotti scalari f
 ## Contribuire
 
 Sono particolarmente utili riproduzioni indipendenti, segnalazioni di correttezza, ottimizzazioni e confronti riproducibili. Consulta [CONTRIBUTING.md](CONTRIBUTING.md), [validazione](benchmarks/validation_report.md) e i [protocolli di benchmark](docs/benchmarking.md). Codice originale MIT; dati e librerie esterne mantengono le proprie licenze.
+
+## Laboratorio delle prestazioni
+
+Sono disponibili tre strategie Pair esatte (`table`, `stream`, `direct`), unrolling esplicito e un kernel sperimentale di batching SIMD per ESP32-S3. Il nuovo confronto include 63 profili, senza modificare i pesi o le accuratezze. [Report, misure host e dimensioni del codice](benchmarks/pair_schedule_report.md). Le nuove misure sul chip sono ancora da effettuare.

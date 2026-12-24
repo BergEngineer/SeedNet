@@ -47,3 +47,22 @@ g++ -std=c++11 -O2 -ffunction-sections -fdata-sections -Wl,--gc-sections \
 ## Attribution
 
 The generated sketch embeds transformed subsets of UCI HAR (Reyes-Ortiz et al., DOI 10.24432/C54S4K, CC BY 4.0), UCI Optical Recognition of Handwritten Digits (DOI 10.24432/C50P49, via scikit-learn, CC BY 4.0) and Fashion-MNIST (Zalando Research, MIT; 14×14 average pooling). Source data are retrieved and checksummed as described by the validation scripts; not all data are redistributed. ESP-NN v1.6.0 is Apache-2.0 and remains unmodified.
+
+## Speed Lab: 63-profile variant
+
+Pass `--pair-schedules` to include unrolled-table, bounded stream, compiled-direct and experimental batched S3 kernels for each of the nine trained Pair models. The same trained weights, exact references and dense32/near-budget controls are retained. The alternate direct layout stores routing in executable instructions; its model-data byte count is not total code size.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 tools/prepare_multitask_board.py --pair-schedules --out build/schedule
+B="$PWD/build/schedule"
+S="$B/multitask_benchmark"
+I="$B/compiled/sketch/src/espnn"
+arduino-cli compile --fqbn esp32:esp32:esp32s3 \
+  --build-path "$B/compiled" \
+  --build-property "compiler.c.extra_flags=-DCONFIG_NN_OPTIMIZED=1 -DCONFIG_IDF_TARGET_ESP32S3=1 -I$I" \
+  --build-property "compiler.cpp.extra_flags=-DCONFIG_NN_OPTIMIZED=1 -DCONFIG_IDF_TARGET_ESP32S3=1 -DSEEDNET_ESP32S3_SIMD=1 -DSEEDNET_ESP32S3_BATCH_DOT=1 -I$I" "$S"
+python tools/pair_object_footprint.py --build "$B/compiled" --metadata "$S/metadata.json" --size /path/to/xtensa-esp32s3-elf-size
+```
+
+Run the same host exactness commands above against this new `B` and `S`; expect **8,736/8,736**. After checking the port and backing up prior firmware, upload as above and collect using `--metadata "$S/metadata.json" --timeout 360`. Native USB users should select the appropriate FQBN. The 63-profile sketch is cross-compiled and validated on the host. The optional batched instructions require on-target tests before recommending them. See the [Speed Lab report](../../benchmarks/pair_schedule_report.md).

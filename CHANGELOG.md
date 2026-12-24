@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 — Speed Lab (source development milestone)
+
+- Exact table, tile-stream and compiled-direct Pair schedules; explicit fixed-width loop unrolling.
+- Experimental alignment-guarded S3 dictionary-dot batching, cross-compiled but not yet silicon-validated.
+- 63-profile reproducible hardware comparison, exact host checks, sanitizer tests, and object-section accounting.
+- Bilingual onboarding, benchmark audit and chart, citation and documentation improvements.
+
+
 ## 1.5.0 — research development milestone
 
 - Generalized exact paired-tile C99 exporter and `--schedule pair`, including optional aligned ESP32-S3 dot acceleration.

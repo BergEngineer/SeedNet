@@ -1,0 +1,18 @@
+{
+  "seed": 20261223,
+  "cases": 100,
+  "samples_per_case": 128,
+  "exact_sample_comparisons": 12800,
+  "exporters": {
+    "dense": 20,
+    "stationary": 20,
+    "affine": 20,
+    "pair_stream": 7,
+    "legacy_tile": 20,
+    "pair_table": 7,
+    "pair_direct": 6
+  },
+  "sanitized": true,
+  "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+  "note": "Leak detection disabled when unavailable under instrumentation; ASan and UBSan remain active."
+}

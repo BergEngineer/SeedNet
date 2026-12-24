@@ -12,7 +12,7 @@ from benchmarks.har_eval import load
 from benchmarks.integer_eval import fashion
 def arr(x):return '\n'.join('{'+','.join(map(str,row))+'},' for row in x)
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,default=ROOT/'build/multitask');p.add_argument('--archive',type=Path);p.add_argument('--har-cache',default='.data/har');p.add_argument('--fashion-cache',default='.data/fashion');a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',type=Path,default=ROOT/'build/multitask');p.add_argument('--archive',type=Path);p.add_argument('--har-cache',default='.data/har');p.add_argument('--fashion-cache',default='.data/fashion');p.add_argument('--pair-schedules',action='store_true',help='include four exact alternative kernels per trained Pair model');a=p.parse_args()
  out=a.out.resolve();s=out/'multitask_benchmark';s.mkdir(parents=True,exist_ok=True)
  cmd=[sys.executable,str(ROOT/'tools/prepare_espnn.py'),'--out',str(out/'vendor_build')]
  if a.archive:cmd+=['--archive',str(a.archive)]
@@ -31,7 +31,9 @@ def main():
    pair_factory.train(x,y,epochs=40,batch=128,seed=seed);pair_factory.train(x,y,epochs=8,batch=128,lr=.001,seed=seed,qat_bits=8)
    pm=IntegerModel(pair_factory,x[:2048],8);pairbytes=pair_memory_report(pm)['model_data_bytes']+4
    near=max(1,(pairbytes-(4*o+8))//(ni+o+4))
-   for name,width,model in [('pair',h,pm),('espnn32',32,None),('espnnnear',near,None)]:
+   profiles=[('pair',h,pm,{}),('espnn32',32,None,{}),('espnnnear',near,None,{})]
+   if a.pair_schedules:profiles += [('pair_u8',h,pm,{'unroll':8}),('pair_stream',h,pm,{'strategy':'stream','unroll':4}),('pair_direct',h,pm,{'strategy':'direct'}),('pair_batch',h,pm,{'batch':True,'unroll':8})]
+   for name,width,model,opts in profiles:
     tag=f'{ds}_{seed}_{name}'
     if model is None:
      net=Network([ni,width,o],seed=seed);net.train(x,y,epochs=40,batch=128,seed=seed);net.train(x,y,epochs=8,batch=128,lr=.001,seed=seed,qat_bits=8);model=IntegerModel(net,x[:2048],8)
@@ -42,8 +44,8 @@ def main():
      data+= [f'alignas(16) static const int8_t x_{ds}[{n}][{stride}]={{',arr(samples),'};',f'static const uint8_t y_{ds}[{n}]={{'+','.join(map(str,labels))+'};']
     else:np.testing.assert_array_equal(common,q[ix])
     hp=s/(tag+'.h')
-    if name=='pair':
-     export_pair(model,hp,esp32s3=True);mem=pair_memory_report(model);params=mem['model_data_bytes']+4;act=mem['activation_bytes'];table=mem['pair_table_bytes']+mem['tile_scratch_bytes']
+    if name.startswith('pair'):
+     export_pair(model,hp,esp32s3=True,**opts);mem=pair_memory_report(model,strategy=opts.get('strategy','table'));params=mem['model_data_bytes']+4;act=mem['activation_bytes'];table=mem['pair_table_bytes']+mem['tile_scratch_bytes']
      wrapper=f'#include "{tag}.h"\n#include "quant.h"\nextern "C" __attribute__((noinline)) void {tag}_predict(const int8_t*x,int32_t*y){{seednet_predict_int8(x,y);for(unsigned i=0;i<{o};i++)y[i]=sn_q31(y[i],{mul});}}\n'
     else:
      export_affine(model,hp);hp.write_text(hp.read_text().replace('static const int8_t sna_p','alignas(16) static const int8_t sna_p'));params=model.data_bytes+4;act=(width+15)//16*16;table=0
@@ -65,9 +67,11 @@ extern "C" __attribute__((noinline)) void {tag}_predict(const int8_t*x,int32_t*y
 '''
     (s/(tag+'.cpp')).write_text(wrapper)
     decl.append(f'extern "C" void {tag}_predict(const int8_t*,int32_t*);')
-    data += [f'static const int32_t r_{tag}[{n}][{o}]={{',arr(z[ix]),'};']
-    entries.append(f'{{"{tag}",{tag}_predict,{params},{act},{table},0,{n},{stride},{o},&x_{ds}[0][0],y_{ds},&r_{tag}[0][0]}},')
+    reference_tag=f'{ds}_{seed}_pair' if name.startswith('pair_') else tag
+    if reference_tag==tag:data += [f'static const int32_t r_{tag}[{n}][{o}]={{',arr(z[ix]),'};']
+    entries.append(f'{{"{tag}",{tag}_predict,{params},{act},{table},0,{n},{stride},{o},&x_{ds}[0][0],y_{ds},&r_{reference_tag}[0][0]}},')
     row={'name':tag,'dataset':ds,'seed':seed,'hidden':width,'inputs':ni,'outputs':o,'subset_samples':n,'params':params,'full_holdout_samples':len(yt),'full_holdout_accuracy_pct':float((z.argmax(1)==yt).mean()*100),'subset_accuracy_pct':float((z[ix].argmax(1)==labels).mean()*100)}
+    if a.pair_schedules:row['schedule_options']=opts if name.startswith('pair') else None
     rows.append(row);print(row,flush=True)
  lines=decl+data+['typedef void (*PredictFn)(const int8_t*,int32_t*);','struct BenchModel {const char* name;PredictFn fn;unsigned params,activation,table,route,samples,stride,outputs;const int8_t* input;const uint8_t* labels;const int32_t* ref;};','static const BenchModel bench_models[]={']+entries+['};','#define BENCH_MODELS (sizeof(bench_models)/sizeof(bench_models[0]))']
  (s/'benchmark_data.h').write_text('\n'.join(lines)+'\n')

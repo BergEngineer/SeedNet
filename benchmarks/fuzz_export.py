@@ -13,7 +13,7 @@ def main():
   if mode==0:net=Network([ni,h,o],seed=case);export=export_affine;opts={};name='dense'
   elif mode==1:net=AffineNetwork([ni,h,o],[pool,None],terms,case,block);export=export_stationary;opts={'fuse_width':int(r.choice([0,1,4,8,16,32])),'indexed':bool(case%2)};name='stationary'
   elif mode==2:net=AffineNetwork([ni,h,o],[pool,None],terms,case,block);export=export_affine;opts={'cache_rows':32 if case%2 else 0};name='affine'
-  elif mode==3:net=AffineNetwork([ni,h,o],[pool,None],2,case,block);export=export_pair;opts={'esp32s3':True};bits=[8,8];name='pair'
+  elif mode==3:net=AffineNetwork([ni,h,o],[pool,None],2,case,block);export=export_pair;opts={'esp32s3':True,'strategy':str(r.choice(['table','stream','direct'])),'unroll':int(r.choice([1,4,8])),'batch':bool(r.integers(0,2))};bits=[8,8];name='pair_' + opts['strategy']
   else:net=Network([ni,h,o],[pool,None],terms,case,block,tile=True);export=export_integer;opts={'tile_cache':bool(case%2)};bits=[8,8];abits=8;name='legacy_tile'
   x=r.normal(size=(16,ni)).astype(np.float32);m=IntegerModel(net,x,bits,activation_bits=abits);q=r.integers(-m.activation_max,m.activation_max+1,size=(a.samples,ni),dtype=np.int8);q[0]=0;q[1]=m.activation_max;q[2]=-m.activation_max;q[3]=np.where(np.arange(ni)%2,m.activation_max,-m.activation_max)
   ref=m.predict_int(q)

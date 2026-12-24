@@ -51,6 +51,10 @@ All 15 physical profiles matched their reference logits on the 192-window subset
 
 </details>
 
+## Speed Lab: faster exact execution experiments
+
+Three exact Pair schedules, explicit loop unrolling and an experimental S3 batching kernel now provide alternative code-size, working-memory and latency tradeoffs. See [the documented measurements and 63-profile benchmark](benchmarks/pair_schedule_report.md). The new target-specific path is cross-compiled, not yet physically measured; the published hardware chart above remains the verified baseline.
+
 ## Quick start
 
 Choose an entry point:
