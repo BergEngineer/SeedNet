@@ -6,11 +6,23 @@
 
 [![Tests](https://github.com/BergEngineer/SeedNet/actions/workflows/test.yml/badge.svg)](https://github.com/BergEngineer/SeedNet/actions) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg) ![Status: research](https://img.shields.io/badge/status-research-orange.svg)
 
-![SeedNet physical ESP32-S3 benchmark: 67.92% less model data, 13.56% less latency, 6,816 bytes smaller complete app.](docs/assets/esp32-results.svg)
-
 ## Measured results
 
-The latest physical run on an ESP32-S3 compared the same 192 held-out UCI HAR windows with identical final INT8 output boundaries. The vendor control calls the **official optimized ESP-NN 1.6.0** fully connected kernel, not an unoptimized substitute.
+**Latest broader physical test (December 24, 2026):** 27 models, three datasets, three seeds, **3,744/3,744 exact outputs**. The table shows Pair against official ESP-NN dense32; accuracy is the full host holdout mean and latency is the mean of per-seed board medians.
+
+| Dataset | Pair model data saving | Pair / dense32 accuracy | Pair / dense32 latency |
+|---|---:|---:|---:|
+| HAR | 67.92% | 84.76% / 84.48% | 16.669 / 15.629 µs |
+| Digits | 47.64% | 95.56% / 97.19% | 13.668 / 14.630 µs |
+| Fashion-MNIST | 71.81% | 82.00% / 83.69% | 51.948 / 29.715 µs |
+
+Smaller near-budget dense INT8 models are faster on all three tasks; on HAR they lose about 9.87 accuracy points versus Pair, while on Digits they match or slightly exceed Pair's mean accuracy. See the [complete multi-task physical results, raw CSV and limitations](benchmarks/multitask_esp32s3_report.md).
+
+### Earlier specialized HAR result (single seed, separate benchmark build)
+
+![SeedNet specialized physical ESP32-S3 benchmark: 67.92% less model data, 13.56% less latency, 6,816 bytes smaller complete app.](docs/assets/esp32-results.svg)
+
+The earlier specialized physical run on an ESP32-S3 compared the same 192 held-out UCI HAR windows with identical final INT8 output boundaries. The vendor control calls the **official optimized ESP-NN 1.6.0** fully connected kernel, not an unoptimized substitute.
 
 | | ESP-NN dense32 | SeedNet Pair32 U8 |
 |---|---:|---:|
@@ -63,7 +75,7 @@ For the portable seven-profile benchmark on Linux with USB connected:
 python3 tools/run_esp32.py
 ```
 
-It compiles, requests explicit confirmation before replacing the board firmware, and captures serial results. For the official vendor-optimized comparison and new compact profiles, follow [ESP-NN benchmark](examples/espnn_benchmark/README.md) and [Pair32 benchmark](examples/espnn_compact/README.md). The optimized C export requires linking the supported ESP-NN aligned dot primitive (otherwise it uses portable C). No physical-board claim is made for different targets or user-trained architectures.
+It compiles, requests explicit confirmation before replacing the board firmware, and captures serial results. For the official vendor-optimized comparison and compact profiles, follow [ESP-NN benchmark](examples/espnn_benchmark/README.md) and [Pair32 benchmark](examples/espnn_compact/README.md). The optimized C export requires linking the supported ESP-NN aligned dot primitive (otherwise it uses portable C). For all 27 profiles, see [multi-task benchmark](examples/multitask_benchmark/README.md). No physical-board claim is made for untested targets or arbitrary user-trained architectures.
 
 ## How it works
 

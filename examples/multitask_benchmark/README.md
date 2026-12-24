@@ -8,7 +8,7 @@ This experiment tests the generalized Pair exporter against official optimized E
 
 Each seed (11, 22, 33) trains one Pair network, one dense32 control, and one dense INT8 near-budget control whose hidden width is determined from the explicit Pair model-data budget. All models have the same training budget (40+8 epochs) and final real INT8 output LSB 0.125. Test windows are 16 deterministic samples per class, with 16-byte padded input rows for aligned SIMD loads; actual input width is unchanged. The generated data include full holdout scores (host) and fixed-window exact references. No selection using the test set. See [model metadata](../../benchmarks/multitask_board_metadata.json).
 
-The official ESP-NN control runs its optimized FC API in the device and ANSI in the host check. Pair uses the generalized exporter with optional vendor SIMD dot, checking alignment and length at runtime and falling back to scalar arithmetic when necessary. All 3,744 host sample comparisons matched exact reference logits. Physical latency remains pending; some tasks already show an accuracy tradeoff.
+The official ESP-NN control runs its optimized FC API in the device and ANSI in the host check. Pair uses the generalized exporter with optional vendor SIMD dot, checking alignment and length at runtime and falling back to scalar arithmetic when necessary. All 3,744 host sample comparisons matched exact reference logits. The physical board also matched all 3,744/3,744 reference outputs. See [the full physical report and raw data](../../benchmarks/multitask_esp32s3_report.md), including the tradeoffs against faster near-budget alternatives.
 
 ## Generate and compile
 

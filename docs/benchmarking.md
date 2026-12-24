@@ -25,7 +25,7 @@ The dataset downloads are pinned by checksum (see each script) and cached locall
 
 Follow [portable HAR ESP32](../examples/esp32_benchmark/README.md), [vendor-optimized ESP-NN](../examples/espnn_benchmark/README.md), and [compact Pair32 and app footprint](../examples/espnn_compact/README.md). These are separate from host or emulator computations. Always capture raw measurements, chip/frequency, toolchain, input/output format, model configuration and source commit; do not share unique board identifiers.
 
-For broader physical validation, the [multi-task benchmark](../examples/multitask_benchmark/README.md) compiles three datasets, three seeds and three profiles per seed into one flash. It passed all 3,744 host reference comparisons; actual physical measurements are pending.
+For broader physical validation, the [multi-task benchmark](../examples/multitask_benchmark/README.md) compiles three datasets, three seeds and three profiles per seed into one flash. It passed all 3,744 host reference comparisons; the physical board matched all 3,744/3,744 reference outputs too. See [measurements across three seeds and three datasets](../benchmarks/multitask_esp32s3_report.md).
 
 ## Reading the numbers
 

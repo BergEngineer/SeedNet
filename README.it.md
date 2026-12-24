@@ -4,9 +4,13 @@
 
 [README internazionale](README.md) · [Guida passo per passo](docs/usage.md) · [Architettura](docs/architecture.md) · [Risultati e limiti](benchmarks/validation_report.md)
 
-![Risultati misurati sul vero ESP32-S3](docs/assets/esp32-results.svg)
+## Risultati concreti
 
-## Risultato concreto
+**Ultimo test sul dispositivo:** 27 profili, tre dataset, tre seed, 3.744/3.744 confronti numerici esatti. Rispetto a ESP-NN dense32, SeedNet Pair risparmia il 67,92% dei dati su HAR, il 47,64% su Digits e il 71,81% su Fashion-MNIST. È più veloce su Digits (−6,58%), leggermente più lento su HAR (+6,65%) e nettamente più lento su Fashion (+74,83%). I controlli densi a budget simile sono tutti più veloci; su HAR Pair guadagna circa 9,87 punti di accuratezza sul test completo. [Risultati dettagliati e CSV](benchmarks/multitask_esp32s3_report.md).
+
+### Esperimento precedente specializzato HAR (un seed)
+
+![Risultati dell’esperimento specializzato HAR sul vero ESP32-S3](docs/assets/esp32-results.svg)
 
 Sul vero ESP32-S3 a 240 MHz, SeedNet Pair32 U8 ha impiegato 20,310 µs contro 23,495 µs del kernel ottimizzato ufficiale ESP-NN 1.6.0: 13,56% meno latenza, 67,92% meno dati del modello e 6.816 byte in meno nell'applicazione singola completa. Accuratezza identica sul sottoinsieme (159/192); tutte le 2.880 verifiche numeriche sul dispositivo sono esatte. Sul test completo di 2.947 finestre valutato in host, 84,32% contro 83,98%. La media HAR su cinque seed è 84,37% per SeedNet fast contro 84,87% per il denso32; su immagini alcuni riferimenti densi sono preferibili. Non è una superiorità universale, né un risparmio di SRAM o energia dimostrato.
 
