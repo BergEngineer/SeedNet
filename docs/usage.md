@@ -10,11 +10,10 @@ git clone https://github.com/BergEngineer/SeedNet.git
 cd SeedNet
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
-The `requirements.txt` file installs NumPy and scikit-learn. The editable install provides the `seednet` CLI; `python -m seednet` is equivalent and works directly from the repository. No GPU, PyTorch or TensorFlow is needed. The pre-trained C demos do not require Python or pip at all.
+Editable installation installs NumPy and scikit-learn and provides the `seednet` CLI; `python -m seednet` is equivalent and works directly from the repository. No GPU, PyTorch or TensorFlow is needed. The pre-trained C demos do not require Python or pip at all.
 
 ## B. Run the pre-trained model in C first
 
@@ -29,13 +28,14 @@ The demo uses a committed trained `brain.h` and the first ten fixed held-out 8×
 
 ## C. Train an actual neural network and produce your own C header
 
+Start with the paired scheduler and the basic classifier used in the README:
+
 ```bash
-python -m seednet --model affine --pools 1024,256 --block 16 \
-  --bits 4,8 --epochs 80 --qat-epochs 8 --cache-rows 32 --arm-dsp \
-  --out build/my_model
+python -m seednet --model affine --hidden 64 --pools 256,dense --block 32 \
+  --terms 2 --bits 8 --schedule pair --epochs 20 --out build/my_model
 ```
 
-Defaults use the built-in scikit-learn Digits dataset (8×8 grayscale, normalized to `[0,1]`; 1,347 train / 450 holdout). The command trains, fine-tunes quantized weights, calibrates input/activation scales on training data only, evaluates the holdout, and writes:
+Defaults use the built-in scikit-learn Digits dataset (8×8 grayscale, normalized to `[0,1]`; 1,347 train / 450 holdout). The command trains, calibrates input/activation scales on training data only, evaluates the holdout, and writes the following files. Add `--qat-epochs 8` if you want to fine-tune the quantized weights.
 
 | File | Purpose |
 |---|---|
@@ -92,6 +92,7 @@ cc -std=c99 -O3 build/robot/smoke.c -o build/robot/smoke
 | `--pools 1024,256` | Learned pool entries per layer, powers of two; `dense` as a layer value keeps ordinary weights |
 | `--block 16` | Tile width (power of two up to 128, must fit in each pooled layer) |
 | `--terms 2` | Sum two generated tiles from the same pool; default 1 |
+| `--schedule pair` | Exact paired tiles for a two-term INT8 affine hidden layer plus dense INT8 head |
 | `--schedule stationary` | Complete compact dot table, rather than output accumulator cache; affine only |
 | `--fuse-width 4` | Fuse an affine hidden layer with a dense output in 1/4/8/16/32-neuron chunks; 0 disables fusion |
 | `--indexed` | Indexed route variant in stationary scheduler |

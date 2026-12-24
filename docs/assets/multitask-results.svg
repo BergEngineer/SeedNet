@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="528" viewBox="0 0 1000 528" role="img" aria-labelledby="title desc">
+<title id="title">SeedNet multi-task ESP32-S3 comparison</title>
+<desc id="desc">All 27 physical profiles matched reference logits. SeedNet Pair reduces storage compared with dense32, but not every baseline is slower. Human activity recognition has a strong accuracy advantage over its near-budget dense INT8 control. See the accompanying table for exact measurements and definitions.</desc>
+<rect width="1000" height="528" rx="18" fill="#101825"/>
+<g font-family="system-ui,Arial,sans-serif">
+<text x="27" y="38" font-size="24" fill="#f3f7fd" font-weight="700" text-anchor="start">Tiny on storage. Measured on silicon.</text>
+<text x="27" y="64" font-size="14" fill="#b5c5d6" font-weight="400" text-anchor="start">ESP32-S3 · 240 MHz · 27 profiles · 3 seeds · 3,744/3,744 exact board sample outputs</text>
+<rect x="28" y="83" width="12" height="12" rx="3" fill="#37d5a5"/>
+<text x="47" y="94" font-size="13" fill="#b5c5d6" font-weight="400" text-anchor="start">SeedNet Pair</text>
+<rect x="230" y="83" width="12" height="12" rx="3" fill="#82adf5"/>
+<text x="249" y="94" font-size="13" fill="#b5c5d6" font-weight="400" text-anchor="start">ESP-NN dense32</text>
+<rect x="438" y="83" width="12" height="12" rx="3" fill="#f7b76b"/>
+<text x="457" y="94" font-size="13" fill="#b5c5d6" font-weight="400" text-anchor="start">ESP-NN near-budget</text>
+<text x="268" y="125" font-size="15" fill="#f3f7fd" font-weight="650" text-anchor="start">Model data (bytes) ↓</text>
+<text x="555" y="125" font-size="15" fill="#f3f7fd" font-weight="650" text-anchor="start">Board latency (µs) ↓</text>
+<text x="976" y="125" font-size="15" fill="#f3f7fd" font-weight="650" text-anchor="end">Host accuracy (%) ↑</text>
+<rect x="18" y="148" width="964" height="100" rx="9" fill="#182538"/>
+<text x="31" y="170" font-size="15" fill="#f3f7fd" font-weight="700" text-anchor="start">UCI HAR</text>
+<text x="31" y="189" font-size="12" fill="#37d5a5" font-weight="400" text-anchor="start">SeedNet Pair</text>
+<rect x="268" y="178" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="178" width="55.43" height="12" rx="3" fill="#37d5a5"/>
+<text x="456" y="189" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">2,084</text>
+<rect x="555" y="178" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="178" width="57.76" height="12" rx="3" fill="#37d5a5"/>
+<text x="743" y="189" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">16.67</text>
+<text x="968" y="189" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">84.76</text>
+<text x="31" y="212" font-size="12" fill="#82adf5" font-weight="400" text-anchor="start">ESP-NN dense32</text>
+<rect x="268" y="201" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="201" width="172.77" height="12" rx="3" fill="#82adf5"/>
+<text x="456" y="212" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">6,496</text>
+<rect x="555" y="201" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="201" width="54.15" height="12" rx="3" fill="#82adf5"/>
+<text x="743" y="212" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">15.63</text>
+<text x="968" y="212" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">84.48</text>
+<text x="31" y="235" font-size="12" fill="#f7b76b" font-weight="400" text-anchor="start">ESP-NN near-budget</text>
+<rect x="268" y="224" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="224" width="54.57" height="12" rx="3" fill="#f7b76b"/>
+<text x="456" y="235" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">2,052</text>
+<rect x="555" y="224" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="224" width="28.07" height="12" rx="3" fill="#f7b76b"/>
+<text x="743" y="235" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">8.10</text>
+<text x="968" y="235" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">74.89</text>
+<rect x="18" y="260" width="964" height="100" rx="9" fill="#182538"/>
+<text x="31" y="282" font-size="15" fill="#f3f7fd" font-weight="700" text-anchor="start">Digits</text>
+<text x="31" y="301" font-size="12" fill="#37d5a5" font-weight="400" text-anchor="start">SeedNet Pair</text>
+<rect x="268" y="290" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="290" width="35.43" height="12" rx="3" fill="#37d5a5"/>
+<text x="456" y="301" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">1,332</text>
+<rect x="555" y="290" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="290" width="47.36" height="12" rx="3" fill="#37d5a5"/>
+<text x="743" y="301" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">13.67</text>
+<text x="968" y="301" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">95.56</text>
+<text x="31" y="324" font-size="12" fill="#82adf5" font-weight="400" text-anchor="start">ESP-NN dense32</text>
+<rect x="268" y="313" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="313" width="67.66" height="12" rx="3" fill="#82adf5"/>
+<text x="456" y="324" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">2,544</text>
+<rect x="555" y="313" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="313" width="50.69" height="12" rx="3" fill="#82adf5"/>
+<text x="743" y="324" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">14.63</text>
+<text x="968" y="324" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">97.19</text>
+<text x="31" y="347" font-size="12" fill="#f7b76b" font-weight="400" text-anchor="start">ESP-NN near-budget</text>
+<rect x="268" y="336" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="336" width="34.47" height="12" rx="3" fill="#f7b76b"/>
+<text x="456" y="347" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">1,296</text>
+<rect x="555" y="336" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="336" width="34.20" height="12" rx="3" fill="#f7b76b"/>
+<text x="743" y="347" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">9.87</text>
+<text x="968" y="347" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">95.63</text>
+<rect x="18" y="372" width="964" height="100" rx="9" fill="#182538"/>
+<text x="31" y="394" font-size="15" fill="#f3f7fd" font-weight="700" text-anchor="start">Fashion-MNIST</text>
+<text x="31" y="413" font-size="12" fill="#37d5a5" font-weight="400" text-anchor="start">SeedNet Pair</text>
+<rect x="268" y="402" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="402" width="50.74" height="12" rx="3" fill="#37d5a5"/>
+<text x="456" y="413" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">1,908</text>
+<rect x="555" y="402" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="402" width="180.00" height="12" rx="3" fill="#37d5a5"/>
+<text x="743" y="413" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">51.95</text>
+<text x="968" y="413" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">82.00</text>
+<text x="31" y="436" font-size="12" fill="#82adf5" font-weight="400" text-anchor="start">ESP-NN dense32</text>
+<rect x="268" y="425" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="425" width="180.00" height="12" rx="3" fill="#82adf5"/>
+<text x="456" y="436" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">6,768</text>
+<rect x="555" y="425" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="425" width="102.96" height="12" rx="3" fill="#82adf5"/>
+<text x="743" y="436" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">29.71</text>
+<text x="968" y="436" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">83.69</text>
+<text x="31" y="459" font-size="12" fill="#f7b76b" font-weight="400" text-anchor="start">ESP-NN near-budget</text>
+<rect x="268" y="448" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="268" y="448" width="45.96" height="12" rx="3" fill="#f7b76b"/>
+<text x="456" y="459" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">1,728</text>
+<rect x="555" y="448" width="180" height="12" rx="3" fill="#25364b"/>
+<rect x="555" y="448" width="42.63" height="12" rx="3" fill="#f7b76b"/>
+<text x="743" y="459" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="start">12.30</text>
+<text x="968" y="459" font-size="13" fill="#f3f7fd" font-weight="400" text-anchor="end">81.12</text>
+<text x="27" y="504" font-size="13" fill="#b5c5d6" font-weight="400" text-anchor="start">Means by model, not an overall winner. Full holdout accuracy on host; latency on one physical board.</text>
+</g>
+</svg>

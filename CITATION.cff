@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use SeedNet, cite the software and report the exact Git commit evaluated."
+title: "SeedNet: Procedural Weight Sharing for Microcontroller Inference"
+type: software
+authors:
+  - name: "SeedNet contributors"
+repository-code: "https://github.com/BergEngineer/SeedNet"
+license: MIT
+abstract: "Open-source research software for training compact weight-shared classifiers, quantizing their parameters and exporting portable integer C kernels for resource-constrained systems."
+keywords:
+  - TinyML
+  - embedded inference
+  - weight sharing
+  - model compression
+  - quantization

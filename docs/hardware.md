@@ -1,6 +1,6 @@
 # Run SeedNet on a board (Arduino IDE / ESP32 / Cortex-M)
 
-**Status:** the C models have been tested natively and linked ARM Thumb kernels executed in functional emulation. No physical board was available for these experiments. This is a deployment procedure for you to perform, not a claim the sketch has already been flashed or benchmarked on hardware.
+**Status:** native C/C++ parity and linked ARM Thumb functional emulation have been verified. In addition, the [multi-task benchmark](../benchmarks/multitask_esp32s3_report.md) ran 27 profiles on one physical ESP32-S3 at 240 MHz with 3,744/3,744 exact sample outputs. This does not certify every Arduino example, target or exported model. Use the procedure below to test your own hardware.
 
 ## 1. Start with the committed model
 
@@ -55,4 +55,4 @@ unsigned predict_class(const float *features) {
 
 The [HAR sketch](../examples/arduino_har/) offers a second pretrained sensor demo with official subject-disjoint test data. The stationary scheduler uses a complete compact table instead of all output accumulators; `--fuse-width 4` or another chunk can reduce SRAM further. Measure your configuration: not every layer shape makes stationary mode optimal.
 
-The ARM benchmark is a standalone linked kernel executed in a functional emulator, not a complete hardware-specific firmware image. Physical time, energy and board flash/SRAM use remain open. No microcontroller family is claimed to be fully certified.
+The ARM benchmark is a standalone linked kernel executed in a functional emulator, not a complete hardware-specific firmware image. Physical timing exists for the [ESP32-S3 experiments](../benchmarks/multitask_esp32s3_report.md); see the separate [app footprint report](../benchmarks/espnn_compact_footprint.md). Energy, whole-system peak SRAM, and measurements on other devices remain open. No microcontroller family is claimed to be fully certified.

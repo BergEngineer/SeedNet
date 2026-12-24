@@ -27,6 +27,19 @@ Follow [portable HAR ESP32](../examples/esp32_benchmark/README.md), [vendor-opti
 
 For broader physical validation, the [multi-task benchmark](../examples/multitask_benchmark/README.md) compiles three datasets, three seeds and three profiles per seed into one flash. It passed all 3,744 host reference comparisons; the physical board matched all 3,744/3,744 reference outputs too. See [measurements across three seeds and three datasets](../benchmarks/multitask_esp32s3_report.md).
 
+## Audit the archived physical data without hardware
+
+The public vector chart and summary can be regenerated with Python 3.10+ and no dependencies or dataset downloads. From the repository root:
+
+```bash
+python tools/report_multitask.py --check
+python tools/report_multitask.py --svg docs/assets/multitask-results.svg
+```
+
+The first command verifies that the committed SVG exactly matches the generated chart and prints machine-readable JSON (means, sample standard deviations and paired percent/point changes). The second rewrites the chart from the [board CSV](../benchmarks/multitask_esp32s3_2026-12-24.csv) and [host metadata](../benchmarks/multitask_board_metadata.json). The auditor rejects duplicate/missing profiles, inconsistent sizes or subset scores, invalid timing order and failed exact reference parity. This rechecks the published data, not the board.
+
+For another run use `--csv <board-results.csv> --metadata <generated-metadata.json>` with the same model grid; preserve the archived CSV and chart. The near-budget models are genuine INT8 controls with slightly less model data than Pair; report their results alongside dense32. Negative latency change means faster.
+
 ## Reading the numbers
 
 - Model data = learned dictionary/head/bias/scales plus explicitly stored route indices where used, as defined in the benchmark.
